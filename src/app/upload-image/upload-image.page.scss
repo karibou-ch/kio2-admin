@@ -1,18 +1,127 @@
-/** must be set on variable.scss */
-.uploadcare--widget,
-.uploadcare--widget__button{
-  width: 100%;
-  padding: 10px;
+.upload-image-page {
+  --background: var(--ion-color-light);
 }
 
+.upload-layout {
+  display: grid;
+  gap: 16px;
+  width: min(100% - 24px, 560px);
+  margin: 0 auto;
+  padding: 16px 0 24px;
+}
 
-img {
+.image-card,
+.upload-card {
+  overflow: hidden;
+  padding: 16px;
+  border: 1px solid rgba(var(--ion-color-medium-rgb), 0.28);
+  border-radius: 12px;
+  background: var(--ion-background-color);
+  box-shadow: 0 4px 18px rgba(var(--ion-color-dark-rgb), 0.08);
+}
+
+.section-heading {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 14px;
+
+  > ion-icon {
+    flex: 0 0 auto;
+    padding: 8px;
+    border-radius: 10px;
+    background: rgba(var(--ion-color-primary-rgb), 0.1);
+    color: var(--ion-color-primary);
+    font-size: 24px;
+  }
+
+  h2 {
+    margin: 2px 0 4px;
+    color: var(--ion-color-dark);
+    font-size: 18px;
+    font-weight: 650;
+  }
+
+  p {
+    margin: 0;
+    color: var(--ion-color-medium-shade);
+    font-size: 14px;
+    line-height: 1.4;
+  }
+}
+
+.image-preview {
+  display: grid;
+  overflow: hidden;
+  min-height: 220px;
+  place-items: center;
+  border-radius: 10px;
+  background:
+    linear-gradient(45deg, rgba(var(--ion-color-medium-rgb), 0.08) 25%, transparent 25%),
+    linear-gradient(-45deg, rgba(var(--ion-color-medium-rgb), 0.08) 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, rgba(var(--ion-color-medium-rgb), 0.08) 75%),
+    linear-gradient(-45deg, transparent 75%, rgba(var(--ion-color-medium-rgb), 0.08) 75%);
+  background-position: 0 0, 0 8px, 8px -8px, -8px 0;
+  background-size: 16px 16px;
+
+  img {
+    display: block;
+    width: 100%;
+    max-height: min(52vh, 512px);
+    object-fit: contain;
+  }
+}
+
+.empty-preview {
+  display: grid;
+  gap: 8px;
+  place-items: center;
+  color: var(--ion-color-medium-shade);
+  font-size: 14px;
+
+  ion-icon {
+    font-size: 42px;
+  }
+}
+
+ngx-uploadcare-widget {
+  display: block;
   width: 100%;
-  min-height: 200px;
-  max-width: 512px;
-  height: auto;
-  margin-left: auto;
-  margin-right: auto;
-  background-color: #eee;
-  max-height: calc( 100vh - 100px );
+}
+
+.upload-unavailable,
+.upload-hint {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  line-height: 1.4;
+}
+
+.upload-unavailable {
+  padding: 12px;
+  border-radius: 8px;
+  background: rgba(var(--ion-color-danger-rgb), 0.08);
+  color: var(--ion-color-danger-shade);
+  font-size: 14px;
+}
+
+.upload-hint {
+  margin: 14px 0 0;
+  color: var(--ion-color-medium-shade);
+  font-size: 13px;
+}
+
+.upload-unavailable ion-icon,
+.upload-hint ion-icon {
+  flex: 0 0 auto;
+  font-size: 20px;
+}
+
+@media (min-width: 760px) and (min-height: 620px) {
+  .upload-layout {
+    width: min(100% - 32px, 920px);
+    grid-template-columns: minmax(0, 1.25fr) minmax(280px, 0.75fr);
+    align-items: start;
+    padding-top: 24px;
+  }
 }

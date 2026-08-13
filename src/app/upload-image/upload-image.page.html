@@ -10,22 +10,56 @@
 </ion-header>
 
 
-<ion-content padding>
+<ion-content class="upload-image-page">
+  <main class="upload-layout">
+    <section class="image-card">
+      <header class="section-heading">
+        <ion-icon name="image-outline" aria-hidden="true"></ion-icon>
+        <div>
+          <h2>Aperçu actuel</h2>
+          <p>L’image sera recadrée au format carré.</p>
+        </div>
+      </header>
 
-  <img *ngIf="image" [src]="urlImage" />
+      <div class="image-preview">
+        <img *ngIf="image" [src]="urlImage" alt="Aperçu de l’image sélectionnée" />
+        <div class="empty-preview" *ngIf="!image">
+          <ion-icon name="images-outline" aria-hidden="true"></ion-icon>
+          <span>Aucune image sélectionnée</span>
+        </div>
+      </div>
+    </section>
 
-  <!-- <button ion-button block large color="primary" (click)="doUpload()">Upload Image</button> -->
+    <section class="upload-card">
+      <header class="section-heading">
+        <ion-icon name="cloud-upload-outline" aria-hidden="true"></ion-icon>
+        <div>
+          <h2>Modifier l’image</h2>
+          <p>Sélectionnez une photo, puis ajustez son cadrage et son orientation.</p>
+        </div>
+      </header>
 
-  <ngx-uploadcare-widget 
-        [preview-step]="true" 
-        crop="1:1" 
-        effects="rotate,mirror,flip" 
-        image-shrink="1024x1024"
-        [images-only]="true" 
-        [value]="urlImage" 
-        [public-key]="pubUpcare" 
-        (on-change)="onChange($event)"
-        (on-upload-complete)="onUpload($event)">
-  </ngx-uploadcare-widget>
+      <ngx-uploadcare-widget *ngIf="pubUpcare"
+            [preview-step]="true"
+            crop="1:1"
+            effects="rotate,mirror,flip"
+            image-shrink="1024x1024"
+            [images-only]="true"
+            [value]="urlImage"
+            [public-key]="pubUpcare"
+            (on-change)="onChange($event)"
+            (on-upload-complete)="onUpload($event)">
+      </ngx-uploadcare-widget>
 
+      <div class="upload-unavailable" *ngIf="!pubUpcare">
+        <ion-icon name="alert-circle-outline" aria-hidden="true"></ion-icon>
+        <span>Le service d’envoi d’images est momentanément indisponible.</span>
+      </div>
+
+      <p class="upload-hint">
+        <ion-icon name="information-circle-outline" aria-hidden="true"></ion-icon>
+        L’image est optimisée automatiquement jusqu’à 1024 × 1024 px.
+      </p>
+    </section>
+  </main>
 </ion-content>
