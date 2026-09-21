@@ -54,7 +54,7 @@
       <ion-card-content>
         <ion-item lines="none" class="qty-row" style="--padding-start:0">
           <ion-label>
-            <p>Prix unitaire : <b>{{ selectedProduct.pricing.price }} CHF</b></p>
+            <p>Prix unitaire : <b>{{ selectedProduct.getPrice() }} CHF</b></p>
           </ion-label>
           <div slot="end" class="qty-actions">
             <ion-button fill="clear" size="small" color="medium" (click)="removeQuantity()" [disabled]="form.quantity <= 1">

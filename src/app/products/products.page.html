@@ -172,7 +172,7 @@
           </ion-avatar>
 
           <ion-label>
-            <h2 [class.red]="product.attributes.discount">
+            <h2 [class.red]="product.isDiscount()">
               {{product.title}} <span [hidden]="!product.attributes.lastMinute">⏰</span>
               <ion-badge *ngIf="product.type === 'contract'" color="tertiary" style="margin-left:6px;font-size:0.65em;vertical-align:middle">contrat</ion-badge>
               <ion-badge *ngIf="product.type === 'custom'" color="medium" style="margin-left:6px;font-size:0.65em;vertical-align:middle">custom</ion-badge>

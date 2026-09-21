@@ -39,7 +39,10 @@ export class ProductDetailsPage implements OnInit, OnDestroy {
   assistantDescriptionLoading = false;
 
 
-  history: string[] = [];
+  history: any[] = [];
+  historyOpen = false;
+  historyLoading = false;
+  historyError = '';
 
   constructor(
     private $assistant: AssistantService,
@@ -83,6 +86,7 @@ export class ProductDetailsPage implements OnInit, OnDestroy {
       if(this.portion.isWeight){
         this.priceKg = this.product.pricing.price / 1000 * this.portion.part;
       }
+      this.normalizePromoFields(this.product);
 
 
     }
@@ -285,19 +289,104 @@ export class ProductDetailsPage implements OnInit, OnDestroy {
 
 
   doGetHistory() {
+    this.historyOpen = true;
+    this.historyLoading = true;
+    this.historyError = '';
     this.history = [];
-    this.$product.history(this.sku).subscribe(history => {
-      history.forEach(activity => {
-        const options:any = { weekday: 'long', year: 'numeric', month: 'long',day: 'numeric' };
-        const date = (new Date(activity.when)).toLocaleDateString('fr-FR',options);
-        console.log('-- ', date, activity.who.email);
-        console.log('', activity.content);
-        if(activity.content && activity.content['pricing::price']){
-          this.history.push(`Le ${date}, changement de <b> ${activity.content['pricing::price'].previous}</b>  fr à <b>${activity.content['pricing::price'].update}</b> fr`);
-        }
-      });
+    this.$product.history(this.sku).subscribe(
+      history => {
+        this.history = (history || []).map(activity => Object.assign({}, activity, {
+          changes: this.flattenHistoryContent(activity.content)
+        }));
+        this.historyLoading = false;
+      },
+      error => {
+        this.historyLoading = false;
+        this.historyError = error?.error || 'Impossible de charger l’historique.';
+      }
+    );
+  }
 
-    });
+  closeHistory() {
+    this.historyOpen = false;
+  }
+
+  historyAuthor(activity: any): string {
+    return activity?.who?.name || activity?.who?.email || 'Utilisateur inconnu';
+  }
+
+  historyAction(activity: any): string {
+    switch(activity?.what?.action) {
+      case 'create':
+        return 'Création du produit';
+      case 'update':
+        return 'Modification du produit';
+      case 'delete':
+        return 'Suppression du produit';
+      default:
+        return activity?.what?.action || 'Activité';
+    }
+  }
+
+  historyFieldLabel(field: string): string {
+    const labels: {[key: string]: string} = {
+      'details.description': 'Description',
+      'belong.weight': 'Poids',
+      'pricing.stock': 'Stock',
+      'pricing.discountStock': 'Stock promo',
+      'pricing.endOfLife': 'Date limite de vente',
+      'pricing.price': 'Prix',
+      'pricing.discount': 'Prix promo',
+      'pricing.part': 'Portion',
+      'pricing.tva': 'TVA',
+      'attributes.available': 'Disponible à la vente',
+      'attributes.discount': 'Promotion',
+      'attributes.home': 'Mis en avant'
+    };
+    return labels[field] || field.replace(/::|\./g, ' › ');
+  }
+
+  historyValue(value: any): string {
+    if(value === undefined || value === null || value === '') {
+      return '—';
+    }
+    if(typeof value === 'boolean') {
+      return value ? 'Oui' : 'Non';
+    }
+    if(typeof value === 'object') {
+      return JSON.stringify(value);
+    }
+    return String(value);
+  }
+
+  private flattenHistoryContent(content: any, prefix = ''): any[] {
+    if(!content || typeof content !== 'object') {
+      return [];
+    }
+
+    return Object.keys(content).reduce((changes: any[], key) => {
+      const value = content[key];
+      const field = key.indexOf('::') > -1
+        ? key.replace(/::/g, '.')
+        : [prefix, key].filter(Boolean).join('.');
+      const isChange = value && typeof value === 'object' &&
+        (Object.prototype.hasOwnProperty.call(value, 'previous') ||
+         Object.prototype.hasOwnProperty.call(value, 'update'));
+
+      if(isChange) {
+        changes.push({
+          field,
+          previous: value.previous,
+          update: value.update,
+          hasPrevious: Object.prototype.hasOwnProperty.call(value, 'previous')
+        });
+      } else if(value && typeof value === 'object' && !Array.isArray(value)) {
+        changes.push(...this.flattenHistoryContent(value, field));
+      } else {
+        changes.push({ field, update: value, hasPrevious: false });
+      }
+      return changes;
+    }, []);
   }
 
   doInitProduct(product) {
@@ -324,11 +413,33 @@ export class ProductDetailsPage implements OnInit, OnDestroy {
     if(this.portion.isWeight){
       this.priceKg = Utils.roundAmount(this.product.pricing.price * 1000 /this.portion.part);
     }
+    this.normalizePromoFields(this.product);
     //
     // default product differ!
     const dotNotation = this.$product.dotNotation(this.product);
     this.productDiff = this.$differs.find(dotNotation).create();
     this.productDiff.diff(dotNotation);
+  }
+
+  // ion-input[type=date] needs YYYY-MM-DD; API may send a Date / ISO string.
+  // discountStock missing → 0 so the promo toggle stays off until the merchant sets units.
+  private normalizePromoFields(product: Product) {
+    if (!product.pricing) {
+      return;
+    }
+    if (product.pricing.discountStock == null) {
+      product.pricing.discountStock = 0;
+    }
+    const endOfLife = product.pricing.endOfLife as Date | string | null | undefined;
+    if (!endOfLife) {
+      product.pricing.endOfLife = '';
+      return;
+    }
+    if (typeof endOfLife === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(endOfLife)) {
+      return;
+    }
+    const date = endOfLife instanceof Date ? endOfLife : new Date(endOfLife);
+    product.pricing.endOfLife = isNaN(date.getTime()) ? '' : date.toISOString().slice(0, 10);
   }
 
   doSelectAllPrice($event) {

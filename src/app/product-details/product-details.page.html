@@ -39,14 +39,95 @@
       </ion-item>
 
       <ion-item>
-        <ion-label >Voir l'historique des prix</ion-label>
-        <ion-button fill="outline"   color="primary" [disabled]="!isReady()" (click)="doGetHistory()">Historique des modifications</ion-button>
+        <ion-label color="primary" position="stacked">
+          Date limite de vente (lot actuel)
+          <div class="info">DLC/DDM du stock le plus récent. Au réappro, mettre à jour cette date.</div>
+        </ion-label>
+        <ion-input type="date" ngDefaultControl [(ngModel)]="product.pricing.endOfLife"></ion-input>
       </ion-item>
-      <ion-item [hidden]="!history.length">
-        <ul class="history">
-          <li  *ngFor="let price of history" [innerHtml]="price"></li>
-        </ul>
+
+      <ion-item class="history-trigger">
+        <ion-label>
+          <h3>Historique des modifications</h3>
+          <p>Consulter les changements, leur auteur et leur date.</p>
+        </ion-label>
+        <ion-button slot="end" fill="outline" color="primary" [disabled]="!isReady()" (click)="doGetHistory()">
+          <ion-icon slot="start" name="time-outline"></ion-icon>
+          Voir l’historique
+        </ion-button>
       </ion-item>
+
+      <ion-modal [isOpen]="historyOpen" (didDismiss)="closeHistory()"
+                 style="--width: min(92vw, 900px); --height: min(90vh, 820px); --border-radius: 14px;">
+        <ng-template>
+          <section class="history-overlay" role="dialog" aria-labelledby="history-title">
+          <header class="history-overlay-header">
+            <div>
+              <span class="history-eyebrow">Produit {{sku}}</span>
+              <h2 id="history-title">Historique des modifications</h2>
+              <p>Qui a modifié quoi, et à quel moment.</p>
+            </div>
+            <ion-button fill="clear" color="dark" aria-label="Fermer l’historique" (click)="closeHistory()">
+              <ion-icon slot="icon-only" name="close-outline"></ion-icon>
+            </ion-button>
+          </header>
+
+          <div class="history-overlay-body">
+            <div class="history-state" *ngIf="historyLoading">
+              <ion-spinner name="crescent"></ion-spinner>
+              <span>Chargement de l’historique…</span>
+            </div>
+
+            <div class="history-state history-state-error" *ngIf="!historyLoading && historyError">
+              <ion-icon name="alert-circle-outline"></ion-icon>
+              <span>{{historyError}}</span>
+            </div>
+
+            <div class="history-state" *ngIf="!historyLoading && !historyError && !history.length">
+              <ion-icon name="file-tray-outline"></ion-icon>
+              <span>Aucune modification enregistrée.</span>
+            </div>
+
+            <div class="history-timeline" *ngIf="!historyLoading && !historyError && history.length">
+              <article class="history-entry" *ngFor="let activity of history">
+                <div class="history-marker" aria-hidden="true"></div>
+                <div class="history-entry-card">
+                  <header class="history-entry-header">
+                    <div>
+                      <strong>{{historyAuthor(activity)}}</strong>
+                      <span *ngIf="activity.who?.name && activity.who?.email">{{activity.who.email}}</span>
+                    </div>
+                    <time [attr.datetime]="activity.when">{{activity.when | date:'d MMM y, HH:mm'}}</time>
+                  </header>
+
+                  <div class="history-action" [class.history-action-create]="activity.what?.action === 'create'">
+                    {{historyAction(activity)}}
+                  </div>
+
+                  <div class="history-changes" *ngIf="activity.changes.length; else noHistoryDetails">
+                    <div class="history-change" *ngFor="let change of activity.changes">
+                      <span class="history-field">{{historyFieldLabel(change.field)}}</span>
+                      <div class="history-values" *ngIf="change.hasPrevious; else currentHistoryValue">
+                        <span class="history-value-previous">{{historyValue(change.previous)}}</span>
+                        <ion-icon name="arrow-forward-outline" aria-hidden="true"></ion-icon>
+                        <span class="history-value-update">{{historyValue(change.update)}}</span>
+                      </div>
+                      <ng-template #currentHistoryValue>
+                        <span class="history-value-update">{{historyValue(change.update)}}</span>
+                      </ng-template>
+                    </div>
+                  </div>
+
+                  <ng-template #noHistoryDetails>
+                    <p class="history-no-details">Aucun détail enregistré pour cette activité.</p>
+                  </ng-template>
+                </div>
+              </article>
+            </div>
+          </div>
+          </section>
+        </ng-template>
+      </ion-modal>
 
       <ion-item class="header">
         <h3>Les Options</h3>
@@ -132,7 +213,11 @@
         <ion-item>
           <ion-label [class.red]="product.attributes.discount">
             Activer/Désactiver la promotion <b class="red" [hidden]="!product.pricing.discount">({{product.pricing.discount}} fr)</b>
-            <div class="info" [hidden]="product.pricing.discount">ℹ️ Le montant de la promotion doit être définit ⤵️</div>
+            <div class="info" [hidden]="product.pricing.discount">ℹ️ Le montant de la promotion doit être défini ⤵️</div>
+            <div class="info">
+              La promo s’applique seulement si le stock promo (&gt; 0) est renseigné ci-dessous.
+              Sans stock promo, le prix normal reste affiché même si le toggle est activé.
+            </div>
           </ion-label>
 
           <ion-toggle  color="primary" slot="end" ngDefaultControl [(ngModel)]="product.attributes.discount"></ion-toggle>
@@ -307,6 +392,17 @@
         </ion-label>
         <ion-input type="number" min="0" placeholder="0.00" ngDefaultControl [(ngModel)]="product.pricing.discount"></ion-input>
         <ion-toggle  color="primary" slot="end" ngDefaultControl [(ngModel)]="product.attributes.discount"></ion-toggle>
+      </ion-item>
+      <ion-item class="promotion">
+        <ion-label color="danger" position="stacked">
+          Stock promo (unités)
+          <div class="info">
+            Nombre d’unités vendables au prix promo. À 0 → plus de promo (même si le toggle est on).
+            Au réappro, l’ancien stock est reporté ici automatiquement s’il était à 0.
+            Promo ouverte sans limite de lot : mettre une grande valeur (ex. 1000).
+          </div>
+        </ion-label>
+        <ion-input type="number" min="0" placeholder="0" ngDefaultControl [(ngModel)]="product.pricing.discountStock"></ion-input>
       </ion-item>
     </ion-list>
 
