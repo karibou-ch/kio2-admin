@@ -37,11 +37,13 @@
         <button class="button-stock" slot="end" (click)="product.pricing.stock=40">40 </button>
         <button class="button-stock" slot="end" (click)="product.pricing.stock=100">100</button>
       </ion-item>
-
-      <ion-item>
+      <ion-item class="stock">
         <ion-label color="primary" position="stacked">
-          Date limite de vente (lot actuel)
-          <div class="info">DLC/DDM du stock le plus récent. Au réappro, mettre à jour cette date.</div>
+          Date de consommation
+          <div class="info">
+            DLC/DDM du lot actuellement en stock. Date indicative seulement — elle n’empêche pas la vente.
+            À mettre à jour quand tu réapprovisionnes.
+          </div>
         </ion-label>
         <ion-input type="date" ngDefaultControl [(ngModel)]="product.pricing.endOfLife"></ion-input>
       </ion-item>
