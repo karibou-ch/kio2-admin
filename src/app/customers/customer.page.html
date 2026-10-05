@@ -120,9 +120,9 @@
       <ion-label position="fixed" class="ion-text-wrap" color="primary">Statistiques</ion-label>
       <ul>
         <li [hidden]="!user.isAdmin()">segment: &nbsp;<b>{{customer.orders.profile}}</b></li>
-        <li>orders: &nbsp;<b>{{customer.orders.count}}</b>&nbsp;since {{customer.created|date:'mediumDate'}}</li>
+        <li>orders: &nbsp;<b>{{customer.orders.count}}</b>&nbsp;since <span *ngIf="hasDate(customer.created)">{{customer.created|date:'mediumDate'}}</span></li>
         <li>avg: &nbsp;<b>{{customer.orders.avg|number}} fr</b></li>
-        <li>last order: {{customer.orders.latest|date:'mediumDate'}}</li>
+        <li>last order: <span *ngIf="hasDate(customer.orders?.latest)">{{customer.orders.latest|date:'mediumDate'}}</span></li>
       </ul>
     </ion-item>
 

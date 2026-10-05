@@ -197,6 +197,14 @@ export class CustomerPage implements OnInit {
     this.customer.plan.name = $event.detail.value;
   }
 
+  hasDate(value: any) {
+    if (!value) {
+      return false;
+    }
+    const date = value instanceof Date ? value : new Date(value);
+    return !isNaN(date.getTime());
+  }
+
   formatDateInput(value: any) {
     if (!value) {
       return '';
