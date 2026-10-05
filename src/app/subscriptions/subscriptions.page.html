@@ -9,11 +9,12 @@
 
 <ion-content>
 
-  <ion-list>
-    <div class="loader" [hidden]="isReady">
-      <ion-icon class="rotating" name="reload-outline" size="large"></ion-icon>
-    </div>
+  <div class="loading" *ngIf="!isReady">
+    <ion-spinner name="crescent" color="primary"></ion-spinner>
+    <p>Chargement des abonnements</p>
+  </div>
 
+  <ion-list *ngIf="isReady">
     <ion-item>
       <ion-label>Rechercher</ion-label>
       <ion-searchbar
@@ -23,9 +24,9 @@
         (ionInput)="onSearchInput($event)"
         (ionClear)="onSearchCancel($event)">
       </ion-searchbar>
-      <ion-chip (click)="cache.active=!cache.active" class="toggle">
+      <ion-chip (click)="toggleList()" class="toggle">
         <ion-icon name="checkmark-circle-outline" [hidden]="!cache.active"></ion-icon>
-        <ion-label color="primary">{{cache.active ? 'Actifs / pause' : 'Autres'}}</ion-label>
+        <ion-label color="primary">{{cache.active ? 'En cours' : 'Autres'}}</ion-label>
       </ion-chip>
 
       <!-- ✅ Toggle contrôles admin -->
@@ -37,8 +38,27 @@
     </ion-item>
 
 
-    <ion-item-sliding *ngFor="let subscription of subscriptions" #slidingItem>
-        <ion-item class="subscription" [class.inactive]="!isActiveOrPaused(subscription)" [class.paused]="subscription.pauseUntil || subscription.status === 'paused'">
+    <div class="customer-group" *ngFor="let group of groups; trackBy: trackGroup" [class.multiple]="group.items.length > 1">
+    <div class="customer-head">
+      <div class="customer-title">
+        <span class="customer-name">{{group.items[0].shipping?.name || group.customer}}</span>
+        <span class="customer-count">{{ group.items.length }} abonnement{{ group.items.length > 1 ? 's' : '' }}</span>
+      </div>
+      <div class="customer-actions">
+        <ion-button
+          size="small"
+          fill="clear"
+          [routerLink]="['/customers', group.customer]">
+          <ion-icon slot="icon-only" name="person-outline"></ion-icon>
+        </ion-button>
+        <ion-button size="small" fill="clear" (click)="toggleGroup(group.customer)">
+          <ion-icon [name]="isGroupOpen(group.customer) ? 'chevron-up-outline' : 'chevron-down-outline'"></ion-icon>
+        </ion-button>
+      </div>
+    </div>
+    <ng-container *ngIf="isGroupOpen(group.customer)">
+    <ion-item-sliding *ngFor="let subscription of group.items; trackBy: trackSubscription" #slidingItem>
+        <ion-item class="subscription" [class.inactive]="!isOnCurrentList(subscription)" [class.paused]="subscription.pauseUntil || subscription.status === 'paused'">
           <ion-label>
             <!-- ✅ LIGNE 1: Client => Status => Fréquence, Jour => Prochaine facture -->
             <div class="subscription-header">
@@ -49,7 +69,15 @@
                     [class.canceled]="subscription.status === 'canceled'">
                 {{getStatusLabel(subscription)}}
               </span>
-              <span class="customer-name">{{subscription.shipping?.name || subscription.customer}}</span>
+              <span class="frequency">{{namedDayOfWeek(subscription.dayOfWeek)}} / {{subscription.frequency}}</span>
+              <ion-button
+                size="small"
+                fill="clear"
+                [routerLink]="[subscription.id]"
+                [queryParams]="{ customer: subscription.customer }"
+                routerDirection="forward">
+                Modifier
+              </ion-button>
               <span class="next-invoice-inline">
                 <ion-icon name="calendar-outline"></ion-icon>
                 {{subscription.nextInvoice|date:'d MMM yyyy':'GMT+1':'fr'}}
@@ -66,9 +94,6 @@
             <div class="pause-info" *ngIf="subscription.pauseUntil">
               ⏸️ En pause jusqu'au <strong>{{subscription.pauseUntil|date:'EEEE d MMM':'GMT+1':'fr'}}</strong>
             </div>
-
-            <!-- ✅ Items -->
-            <span class="frequency">{{namedDayOfWeek(subscription.dayOfWeek)}}/ {{subscription.frequency}} </span>
 
             <ul *ngIf="subscription.items?.length">
               <li *ngFor="let item of subscription.items">
@@ -164,9 +189,11 @@
         </ion-item-options>
 
       </ion-item-sliding>
+    </ng-container>
+    </div>
   </ion-list>
   <!-- ✅ Info box quand pas de souscriptions -->
-  <ion-card *ngIf="isReady && subscriptions?.length === 0" color="light">
+  <ion-card *ngIf="isReady && groups.length === 0" color="light">
     <ion-card-content>
       <ion-icon name="information-circle-outline" color="medium"></ion-icon>
       <span>Pas de souscription {{ cache.active ? 'active' : 'inactive' }}</span>

@@ -1,0 +1,160 @@
+<ion-header>
+  <ion-toolbar color="primary">
+    <ion-title>Modifier le contrat</ion-title>
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/subscriptions" text=""></ion-back-button>
+    </ion-buttons>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content>
+  <div class="loader" [hidden]="isReady">
+    <ion-icon class="rotating" name="reload-outline" size="large"></ion-icon>
+  </div>
+
+  <ion-item *ngIf="loadError" color="danger">
+    <ion-label class="ion-text-wrap">{{ loadError }}</ion-label>
+  </ion-item>
+
+  <div *ngIf="isReady && contract">
+    <ion-card color="light">
+      <ion-card-header>
+        <ion-card-subtitle>Client</ion-card-subtitle>
+        <ion-card-title>{{ contract.shipping?.name || client?.name?.givenName }}</ion-card-title>
+      </ion-card-header>
+      <ion-card-content>
+        <p *ngIf="client?.email?.address">{{ client.email.address }}</p>
+        <p>Paiement : {{ paymentLabel }}</p>
+        <p>Fréquence : {{ frequencyLabel }}</p>
+      </ion-card-content>
+    </ion-card>
+
+    <ion-list lines="full">
+      <ion-list-header>
+        <ion-label>Articles</ion-label>
+      </ion-list-header>
+      <ion-item *ngFor="let line of lines">
+        <ion-label class="ion-text-wrap">
+          <h3><a class="product-link" [routerLink]="['/product', line.sku]">{{ line.title }}</a></h3>
+          <p>sku {{ line.sku }} <span *ngIf="line.part">({{ line.part }})</span></p>
+          <p>
+            Contrat : <b>{{ line.fees }} CHF</b>
+            <span *ngIf="line.added">, ajouté</span>
+          </p>
+          <p class="change-note" *ngIf="lineChange(line) as change">{{ change }}</p>
+        </ion-label>
+        <div slot="end" class="qty-actions">
+          <ion-button fill="clear" size="small" color="medium" (click)="removeQuantity(line)" [disabled]="line.quantity <= 1">
+            <ion-icon name="remove-outline"></ion-icon>
+          </ion-button>
+          <span class="qty">{{ line.quantity }}</span>
+          <ion-button fill="clear" size="small" color="primary" (click)="addQuantity(line)">
+            <ion-icon name="add-outline"></ion-icon>
+          </ion-button>
+        </div>
+      </ion-item>
+      <ion-item>
+        <ion-label position="stacked">Ajouter un produit</ion-label>
+        <ion-input
+          type="text"
+          placeholder="Nom ou sku"
+          [(ngModel)]="productQuery"
+          (ionInput)="onProductQueryChange()">
+        </ion-input>
+      </ion-item>
+      <ion-item *ngFor="let suggestion of productSuggestions" button (click)="onSelectProduct(suggestion)">
+        <ion-label class="ion-text-wrap">
+          {{ suggestion.title || suggestion }}
+          <p *ngIf="suggestion.sku">sku {{ suggestion.sku }}</p>
+        </ion-label>
+      </ion-item>
+    </ion-list>
+
+    <ion-list lines="full">
+      <ion-item *ngIf="addresses.length > 1">
+        <ion-label position="stacked">Adresse de livraison</ion-label>
+        <ion-select
+          interface="action-sheet"
+          [value]="selectedAddress"
+          [compareWith]="sameAddress"
+          (ionChange)="onAddressChange($any($event).detail.value)">
+          <ion-select-option *ngFor="let addr of addresses" [value]="addr">
+            {{ addr.streetAdress }}, {{ addr.postalCode }}
+          </ion-select-option>
+        </ion-select>
+      </ion-item>
+
+      <ion-item *ngIf="addresses.length <= 1 && selectedAddress" color="light">
+        <ion-label class="ion-text-wrap">
+          <p><b>Adresse :</b> {{ selectedAddress.streetAdress }}, {{ selectedAddress.postalCode }} {{ selectedAddress.region }}</p>
+          <p *ngIf="selectedAddress.floor">{{ selectedAddress.floor }}</p>
+        </ion-label>
+      </ion-item>
+
+      <ion-item>
+        <ion-label position="stacked">Jour de livraison</ion-label>
+        <ion-select
+          interface="action-sheet"
+          [value]="form.dayOfWeek"
+          (ionChange)="onDayChange($any($event).detail.value)">
+          <ion-select-option *ngFor="let opt of weekdayOptions" [value]="opt.value">
+            {{ opt.label }}
+          </ion-select-option>
+        </ion-select>
+      </ion-item>
+
+      <ion-item>
+        <ion-label position="stacked">
+          Horaire de livraison
+          <div class="info">Le supplément du créneau est ajouté au prix, sauf forfait client.</div>
+        </ion-label>
+        <ion-select
+          interface="action-sheet"
+          [value]="form.hours"
+          (ionChange)="onHoursChange($any($event).detail.value)">
+          <ion-select-option *ngFor="let opt of shippingTimeOptions" [value]="opt.value">
+            {{ opt.label }}
+          </ion-select-option>
+        </ion-select>
+      </ion-item>
+
+      <ion-item>
+        <ion-label position="stacked">
+          Prix de livraison (CHF)
+          <div class="info" *ngIf="contractualShipping == null">Modifiable. Un changement de créneau recalcule ce montant.</div>
+          <div class="info" *ngIf="contractualShipping != null">Forfait négocié avec le client. Le créneau ne s'y ajoute pas.</div>
+        </ion-label>
+        <ion-input
+          type="number"
+          slot="end"
+          [(ngModel)]="form.deliveryPrice"
+          (ngModelChange)="onDeliveryPriceChange()"
+          [disabled]="contractualShipping != null"
+          style="text-align:right; max-width: 80px;">
+        </ion-input>
+      </ion-item>
+
+      <ion-item>
+        <ion-label position="stacked">Note livreur</ion-label>
+        <ion-input type="text" [(ngModel)]="form.note"></ion-input>
+      </ion-item>
+    </ion-list>
+  </div>
+</ion-content>
+
+<ion-footer *ngIf="isReady && contract">
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-button color="medium" (click)="onCancel()">Annuler</ion-button>
+    </ion-buttons>
+    <ion-buttons slot="end">
+      <ion-button color="medium" fill="clear" (click)="onRefreshProducts()" [disabled]="isRefreshing">
+        {{ isRefreshing ? 'Actualisation...' : 'Actualiser' }}
+      </ion-button>
+      <ion-button color="primary" fill="solid" [disabled]="!canSave || isSaving" (click)="onSave()">
+        <ion-icon *ngIf="isSaving" class="rotating" name="reload-outline" slot="start"></ion-icon>
+        {{ isSaving ? 'Enregistrement...' : 'Enregistrer' }}
+      </ion-button>
+    </ion-buttons>
+  </ion-toolbar>
+</ion-footer>

@@ -8,6 +8,7 @@ import { SubscriptionsPageRoutingModule } from './subscriptions-routing.module';
 
 import { SubscriptionsPage } from './subscriptions.page';
 import { SubscriptionsCreatePage } from './subscriptions-create.page';
+import { SubscriptionsUpdatePage } from './subscriptions-update.page';
 
 @NgModule({
   imports: [
@@ -16,6 +17,6 @@ import { SubscriptionsCreatePage } from './subscriptions-create.page';
     IonicModule,
     SubscriptionsPageRoutingModule
   ],
-  declarations: [SubscriptionsPage, SubscriptionsCreatePage]
+  declarations: [SubscriptionsPage, SubscriptionsCreatePage, SubscriptionsUpdatePage]
 })
 export class SubscriptionsPageModule {}

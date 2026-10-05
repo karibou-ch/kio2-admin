@@ -1,0 +1,51 @@
+.info {
+  font-size: 0.82em;
+  color: var(--ion-color-medium);
+  margin-top: 2px;
+}
+
+.loader {
+  display: flex;
+  justify-content: center;
+  padding: 40px;
+
+  ion-icon {
+    font-size: 2rem;
+    color: var(--ion-color-medium);
+  }
+}
+
+.rotating {
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  from { transform: rotate(0deg); }
+  to   { transform: rotate(360deg); }
+}
+
+ion-card {
+  margin: 8px 16px;
+}
+
+.qty-actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.qty {
+  min-width: 20px;
+  text-align: center;
+  font-weight: 600;
+}
+
+.product-link {
+  color: var(--ion-color-primary);
+  text-decoration: none;
+}
+
+.change-note {
+  color: var(--ion-color-danger);
+  margin-top: 4px;
+}

@@ -4,6 +4,7 @@ import { LoaderResolve } from 'kng2-core';
 
 import { SubscriptionsPage } from './subscriptions.page';
 import { SubscriptionsCreatePage } from './subscriptions-create.page';
+import { SubscriptionsUpdatePage } from './subscriptions-update.page';
 
 const routes: Routes = [
   {
@@ -14,6 +15,11 @@ const routes: Routes = [
   {
     path: 'create',
     component: SubscriptionsCreatePage,
+    resolve: { loader: LoaderResolve }
+  },
+  {
+    path: ':id',
+    component: SubscriptionsUpdatePage,
     resolve: { loader: LoaderResolve }
   }
 ];

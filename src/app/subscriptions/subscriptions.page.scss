@@ -1,16 +1,62 @@
 
-.loader {
-  position: fixed;
-  width: 100vw;
-  height: 100vh;
-  padding: 46%;
-  z-index: 1;
-  background: rgba(12, 12, 12, 0.24);
-  color: white;
+.loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 50vh;
+  gap: 12px;
+  color: var(--ion-color-medium);
 }
 
 ion-chip.toggle {
   min-width: 100px;
+}
+
+.customer-group {
+  margin: 14px 0 6px;
+}
+
+.customer-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 8px 0 16px;
+
+  .customer-title {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  .customer-name {
+    font-weight: 700;
+    font-size: 16px;
+    text-transform: capitalize;
+  }
+
+  .customer-count {
+    font-size: 12px;
+    color: var(--ion-color-medium);
+  }
+
+  .customer-actions {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+  }
+}
+
+.customer-group.multiple {
+  margin: 10px 12px 16px;
+  border: 2px solid var(--ion-color-primary);
+  border-radius: 10px;
+  overflow: hidden;
+
+  .customer-head {
+    padding: 6px 8px 6px 12px;
+    background: rgba(var(--ion-color-primary-rgb), 0.08);
+  }
 }
 
 .subscription{
@@ -23,12 +69,6 @@ ion-chip.toggle {
     margin-bottom: 0.5rem;
     padding-bottom: 0.5rem;
     border-bottom: 1px solid #eee;
-  }
-
-  .customer-name {
-    font-weight: 700;
-    font-size: 15px;
-    text-transform: capitalize;
   }
 
   .status-tag {

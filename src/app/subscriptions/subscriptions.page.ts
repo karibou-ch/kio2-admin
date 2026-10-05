@@ -10,7 +10,7 @@ import { ToastController, AlertController } from '@ionic/angular';
   styleUrls: ['./subscriptions.page.scss'],
 })
 export class SubscriptionsPage implements OnInit {
-  isReady: boolean;
+  isReady = false;
   loadError: boolean;
   config: Config;
   user: User;
@@ -20,6 +20,9 @@ export class SubscriptionsPage implements OnInit {
   hubs: any[];
   currentHub: any;
   _subscriptions: CartSubscription[];
+  groups: { customer: string; items: CartSubscription[] }[] = [];
+  private openGroups: { [customer: string]: boolean } = {};
+  private updatedSubscription: { sid: string; customer: string; at: string } | null = null;
 
   // ✅ ADMIN: Variables pour la gestion de pause (même pattern que kng-subscription-control)
   until: Date;
@@ -31,6 +34,8 @@ export class SubscriptionsPage implements OnInit {
     showAdminControls: boolean;
     search: string;
     subscriptions: CartSubscription[];
+    currentGroups: { customer: string; items: CartSubscription[] }[];
+    otherGroups: { customer: string; items: CartSubscription[] }[];
     step: number;
     start: number;
   };
@@ -51,6 +56,8 @@ export class SubscriptionsPage implements OnInit {
       showAdminControls: false,
       search: '',
       subscriptions: [],
+      currentGroups: [],
+      otherGroups: [],
       step: 50,
       start: 0
     };
@@ -69,17 +76,92 @@ export class SubscriptionsPage implements OnInit {
     return this.user.isAdmin();
   }
 
-  get subscriptions(): CartSubscription[] {
-    if (this.cache.active) {
-      return this._subscriptions.filter(sub => this.isActiveOrPaused(sub));
-    }
-    return this._subscriptions.filter(sub => !this.isActiveOrPaused(sub));
+  private groupByCustomer(subscriptions: CartSubscription[]) {
+    const byCustomer = new Map<string, CartSubscription[]>();
+    subscriptions.forEach(sub => {
+      const key = String(sub.customer || sub.id);
+      const items = byCustomer.get(key);
+      if (items) {
+        items.push(sub);
+      } else {
+        byCustomer.set(key, [sub]);
+      }
+    });
+    return Array.from(byCustomer.entries()).map(([customer, items]) => ({ customer, items }));
   }
 
-  isActiveOrPaused(subscription: CartSubscription): boolean {
-    return subscription.status === 'active' ||
-           subscription.status === 'paused' ||
-           !!subscription.pauseUntil;
+  /** Une fois après le load. Les deux vues restent dans cache. */
+  cacheGroups() {
+    const current = [];
+    const other = [];
+    this._subscriptions.forEach(sub => {
+      if (this.isOnCurrentList(sub)) {
+        current.push(sub);
+      } else {
+        other.push(sub);
+      }
+    });
+    this.cache.currentGroups = this.groupByCustomer(current);
+    this.cache.otherGroups = this.groupByCustomer(other);
+    this.applyView();
+  }
+
+  applyView() {
+    const source = this.cache.active ? this.cache.currentGroups : this.cache.otherGroups;
+    const search = (this.cache.search || '').toLocaleLowerCase();
+    if (search.length < 3) {
+      this.groups = source;
+      return;
+    }
+    this.groups = source
+      .map(group => ({
+        customer: group.customer,
+        items: group.items.filter(sub => this.matchesSearch(sub, search))
+      }))
+      .filter(group => group.items.length);
+  }
+
+  private matchesSearch(subscription: CartSubscription, search: string) {
+    const shipping = subscription.shipping as any;
+    const items = subscription.items || [];
+    const content = [
+      shipping && shipping.name,
+      shipping && shipping.streetAdress,
+      shipping && shipping.postalCode,
+      subscription.customer,
+      subscription.description,
+      items.map(item => item.title + ' ' + item.sku).join(' ')
+    ].filter(Boolean).join(' ');
+    return content.toLocaleLowerCase().indexOf(search) > -1;
+  }
+
+  trackGroup(_index: number, group: { customer: string }) {
+    return group.customer;
+  }
+
+  trackSubscription(_index: number, subscription: CartSubscription) {
+    return subscription.id;
+  }
+
+  isGroupOpen(customer: string): boolean {
+    return !!this.openGroups[customer];
+  }
+
+  toggleGroup(customer: string) {
+    this.openGroups[customer] = !this.openGroups[customer];
+  }
+
+  toggleList() {
+    this.cache.active = !this.cache.active;
+    this.applyView();
+  }
+
+  isOnCurrentList(subscription: CartSubscription): boolean {
+    if (subscription.status === 'active' || subscription.status === 'paused' || subscription.pauseUntil) {
+      return true;
+    }
+    // Paiement encore ouvert (confirmation, 3DS). incomplete_expired reste dans Autres.
+    return subscription.status === 'incomplete' && (subscription as any).issue !== 'incomplete_expired';
   }
 
   getContractShippingService(subscription: CartSubscription) {
@@ -105,6 +187,19 @@ export class SubscriptionsPage implements OnInit {
     }
 
 
+    this.$route.queryParamMap.subscribe(params => {
+      const sid = params.get('updated');
+      const customer = params.get('customer');
+      const at = params.get('at');
+      if (!sid || !customer || !at || (this.updatedSubscription && this.updatedSubscription.at === at)) {
+        return;
+      }
+      this.updatedSubscription = { sid, customer, at };
+      if (this.isReady) {
+        this.reloadSubscription(sid, customer);
+      }
+    });
+
     //
     // all available shops
     this.subscriptionsGet();
@@ -121,23 +216,22 @@ export class SubscriptionsPage implements OnInit {
    * ✅ MIGRATION: Conversion dates avec validation
    */
   subscriptionsGet() {
+    this.isReady = false;
     this.cache.subscriptions = [];
 
     this.$cart.subscriptionsGetAll().subscribe(subscriptions => {
       subscriptions.forEach(sub => {
-        // ✅ Validation + conversion date
         sub.nextInvoice = new Date(sub.nextInvoice);
-
-        // ✅ OPTIONNEL: Formater pour affichage timezone Hub si nécessaire
-        // const hub = this.$engine.currentConfig.shared.hub;
-        // sub.nextInvoiceFormatted = this.$calendar.formatForClient(sub.nextInvoice, hub);
       });
 
-      console.log(subscriptions[0]);
-
       this._subscriptions = this.cache.subscriptions = subscriptions.sort(this.sortBySubscription);
+      this.cacheGroups();
       this.isReady = true;
+      if (this.updatedSubscription) {
+        this.reloadSubscription(this.updatedSubscription.sid, this.updatedSubscription.customer);
+      }
     }, status => {
+      this.isReady = true;
       this.toast.create({
         message: (status.message || status),
         duration: 3000,
@@ -150,22 +244,39 @@ export class SubscriptionsPage implements OnInit {
   openDetails(subscription: CartSubscription) {
   }
 
-  onSearchInput($event) {
-    const search = this.cache.search.toLocaleLowerCase();
-    if (search.length < 3) {
-      return this._subscriptions = this.cache.subscriptions;
-    }
-
-    return this._subscriptions = this.cache.subscriptions.filter((subscription: CartSubscription) => {
-      const content = (subscription.items.map(item=>item.title).join(' ') + subscription.description) || '';
-      return content.toLocaleLowerCase().indexOf(search) > -1;
+  private reloadSubscription(sid: string, customer: string) {
+    this.$cart.subscriptionGetOne(sid, customer).subscribe(contract => {
+      if (!contract || !contract.id) {
+        return;
+      }
+      if (contract.nextInvoice) {
+        contract.nextInvoice = new Date(contract.nextInvoice);
+      }
+      const replace = (list: CartSubscription[]) => {
+        if (!list) {
+          return;
+        }
+        const index = list.findIndex(sub => sub.id === contract.id);
+        if (index >= 0) {
+          list[index] = contract;
+        }
+      };
+      replace(this.cache.subscriptions);
+      replace(this._subscriptions);
+      [this.cache.currentGroups, this.cache.otherGroups, this.groups].forEach(groups => {
+        (groups || []).forEach(group => replace(group.items));
+      });
     });
+  }
+
+  onSearchInput($event) {
+    this.applyView();
   }
 
   onSearchCancel($event) {
     this.cache.search = '';
     this.cache.start = 0;
-    this._subscriptions = this.cache.subscriptions;
+    this.applyView();
   }
 
   setCurrentHub(hub) {
@@ -306,6 +417,7 @@ export class SubscriptionsPage implements OnInit {
         if (index !== -1) {
           this._subscriptions[index] = updatedSubscription;
           this.cache.subscriptions[index] = updatedSubscription;
+          this.cacheGroups();
         }
         this.isProcessing = false;
         this.showToast(`Abonnement mis en pause jusqu'au ${pauseDate.toLocaleDateString('fr-CH')}`, 'success');
@@ -353,6 +465,7 @@ export class SubscriptionsPage implements OnInit {
         if (index !== -1) {
           this._subscriptions[index] = updatedSubscription;
           this.cache.subscriptions[index] = updatedSubscription;
+          this.cacheGroups();
         }
         this.isProcessing = false;
         this.showToast('Abonnement repris avec succès', 'success');
@@ -521,6 +634,7 @@ export class SubscriptionsPage implements OnInit {
           updatedSubscription.nextInvoice = new Date(updatedSubscription.nextInvoice);
           this._subscriptions[index] = updatedSubscription;
           this.cache.subscriptions[index] = updatedSubscription;
+          this.cacheGroups();
         }
         this.isProcessing = false;
         const message = toDate === 'now'
