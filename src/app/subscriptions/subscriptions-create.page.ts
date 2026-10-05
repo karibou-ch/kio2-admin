@@ -333,7 +333,7 @@ export class SubscriptionsCreatePage implements OnInit, OnDestroy {
     const startDate = this.deliveryValidationStartDate;
     return this.$calendar.firstDeliveryDate(
       this.form.dayOfWeek, startDate, this.selectedHub,
-      { acceptAllWeekdays: true }
+      { acceptAllWeekdays: true, strictlyAfter: false }
     );
   }
 
