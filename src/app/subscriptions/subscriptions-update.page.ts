@@ -46,7 +46,16 @@ export class SubscriptionsUpdatePage implements OnInit, OnDestroy {
   selectedHub: any;
   hubs: any[] = [];
   weekdays: string[] = [];
-  deliveryPriceManual = false;
+  initial = {
+    dayOfWeek: 1,
+    hours: 16,
+    deliveryPrice: null as number | null,
+    note: '',
+    streetAdress: '',
+    postalCode: '',
+    floor: '',
+    name: ''
+  };
 
   form = {
     dayOfWeek: 1,
@@ -103,11 +112,6 @@ export class SubscriptionsUpdatePage implements OnInit, OnDestroy {
     this.destroy$.complete();
   }
 
-  get contractualShipping(): number | null {
-    const value = (this.client as any)?.plan?.defaultShipping;
-    return value >= 0 ? value : null;
-  }
-
   get paymentLabel(): string {
     const method = (this.contract as any)?.paymentMethod || this.contract?.paymentAlias;
     return method === 'invoice' ? 'Facture' : 'Carte Stripe';
@@ -148,20 +152,54 @@ export class SubscriptionsUpdatePage implements OnInit, OnDestroy {
   }
 
   lineChange(line: EditLine): string {
-    if (line.added || line.catalogPrice == null) {
-      return '';
+    if (line.added) {
+      return 'Absent du contrat';
     }
     const notes = [];
+    if (line.initialQuantity !== line.quantity) {
+      notes.push('Contrat : quantité ' + line.initialQuantity);
+    }
     if (line.catalogTitle && line.catalogTitle !== line.title) {
-      notes.push('titre catalogue : ' + line.catalogTitle);
+      notes.push('Catalogue : ' + line.catalogTitle);
     }
     if (line.catalogPart && line.catalogPart !== line.part) {
-      notes.push('portion catalogue : ' + line.catalogPart);
+      notes.push('Catalogue : ' + line.catalogPart);
     }
-    if (this.roundMoney(line.catalogPrice) !== this.roundMoney(line.fees)) {
-      notes.push('prix catalogue : ' + line.catalogPrice + ' CHF');
+    if (line.catalogPrice != null && this.roundMoney(line.catalogPrice) !== this.roundMoney(line.fees)) {
+      notes.push('Catalogue : ' + line.catalogPrice + ' CHF');
     }
     return notes.join(', ');
+  }
+
+  contractChanges(): string[] {
+    const changes = [];
+    const address = this.addressChange();
+    const day = this.dayChange();
+    const hours = this.hoursChange();
+    const delivery = this.deliveryChange();
+    const note = this.noteChange();
+    if (address) {
+      changes.push('Adresse. ' + address);
+    }
+    if (day) {
+      changes.push('Jour. ' + day);
+    }
+    if (hours) {
+      changes.push('Horaire. ' + hours);
+    }
+    if (delivery) {
+      changes.push('Livraison. ' + delivery);
+    }
+    if (note) {
+      changes.push('Note. ' + note);
+    }
+    this.lines.forEach(line => {
+      const lineNote = this.lineChange(line);
+      if (lineNote) {
+        changes.push(line.title + '. ' + lineNote);
+      }
+    });
+    return changes;
   }
 
   onProductQueryChange() {
@@ -212,8 +250,6 @@ export class SubscriptionsUpdatePage implements OnInit, OnDestroy {
 
   onAddressChange(address: any) {
     this.selectedAddress = address;
-    this.form.note = address?.note || this.form.note;
-    this.applySuggestedDelivery();
   }
 
   onDayChange(value: number) {
@@ -222,13 +258,44 @@ export class SubscriptionsUpdatePage implements OnInit, OnDestroy {
 
   onHoursChange(value: number) {
     this.form.hours = +value;
-    this.applySuggestedDelivery();
   }
 
-  onDeliveryPriceChange() {
-    if (this.contractualShipping == null) {
-      this.deliveryPriceManual = true;
+  addressChange(): string {
+    const current = this.addressLabel(this.selectedAddress);
+    const contract = this.addressLabel(this.initial);
+    if (current === contract) {
+      return '';
     }
+    return 'Contrat : ' + contract;
+  }
+
+  dayChange(): string {
+    if (+this.form.dayOfWeek === +this.initial.dayOfWeek) {
+      return '';
+    }
+    return 'Contrat : ' + (this.weekdays[this.initial.dayOfWeek] || this.initial.dayOfWeek);
+  }
+
+  hoursChange(): string {
+    if (+this.form.hours === +this.initial.hours) {
+      return '';
+    }
+    return 'Contrat : ' + this.initial.hours + 'h';
+  }
+
+  deliveryChange(): string {
+    if (this.money(this.form.deliveryPrice) === this.money(this.initial.deliveryPrice)) {
+      return '';
+    }
+    const amount = this.initial.deliveryPrice == null ? 'absente' : this.initial.deliveryPrice + ' CHF';
+    return 'Contrat : ' + amount;
+  }
+
+  noteChange(): string {
+    if ((this.form.note || '') === this.initial.note) {
+      return '';
+    }
+    return 'Contrat : ' + (this.initial.note || 'vide');
   }
 
   addQuantity(line: EditLine) {
@@ -324,6 +391,16 @@ export class SubscriptionsUpdatePage implements OnInit, OnDestroy {
     this.form.note = shipping.note || '';
     const shippingService = contract.services?.find(service => service.id === 'shipping');
     this.form.deliveryPrice = shippingService ? shippingService.fees : null;
+    this.initial = {
+      dayOfWeek: this.form.dayOfWeek,
+      hours: this.form.hours,
+      deliveryPrice: this.form.deliveryPrice,
+      note: this.form.note,
+      streetAdress: shipping.streetAdress || '',
+      postalCode: shipping.postalCode || '',
+      floor: shipping.floor || '',
+      name: shipping.name || ''
+    };
     this.lines = (contract.items || []).map((item: CartSubscriptionProductItem) => ({
       sku: String(item.sku),
       title: item.title,
@@ -361,17 +438,10 @@ export class SubscriptionsUpdatePage implements OnInit, OnDestroy {
       }
       this.client = user;
       const known = (user as any).addresses || [];
-      if (known.length) {
-        const current = this.selectedAddress;
-        const match = known.find((addr: any) =>
-          addr.streetAdress === current.streetAdress && addr.postalCode === current.postalCode
-        );
-        this.addresses = match ? known : [current].concat(known);
-        this.selectedAddress = match || current;
-      }
-      if (this.contractualShipping != null) {
-        this.form.deliveryPrice = this.contractualShipping;
-      }
+      const current = this.selectedAddress;
+      const others = known.filter((addr: any) => !this.sameAddress(addr, current));
+      this.addresses = [current].concat(others);
+      this.selectedAddress = current;
     });
   }
 
@@ -428,32 +498,28 @@ export class SubscriptionsUpdatePage implements OnInit, OnDestroy {
     return Math.round(value * 100) / 100;
   }
 
-  private applySuggestedDelivery() {
-    if (this.contractualShipping != null) {
-      this.form.deliveryPrice = this.contractualShipping;
-      return;
+  private addressLabel(address: any): string {
+    if (!address) {
+      return '';
     }
-    if (this.deliveryPriceManual) {
-      return;
-    }
-    const suggested = this.suggestedDeliveryPrice();
-    if (suggested != null) {
-      this.form.deliveryPrice = suggested;
-    }
+    const parts = [
+      address.name || '',
+      address.streetAdress || '',
+      address.postalCode || '',
+      address.floor || ''
+    ].filter(part => part);
+    return parts.join(', ');
   }
 
-  private suggestedDeliveryPrice(): number | null {
-    const postalCode = this.selectedAddress?.postalCode;
-    if (!postalCode || !this.config?.shared?.shipping) {
+  private money(value: number | null): number | null {
+    if (value == null || (value as unknown) === '') {
       return null;
     }
-    const district = this.config.getShippingDistrict(postalCode);
-    const base = this.config.shared.shipping.price?.[district];
-    if (base == null) {
+    const amount = Number(value);
+    if (Number.isNaN(amount)) {
       return null;
     }
-    const extra = this.config.shared.shipping.pricetime?.[this.form.hours] || 0;
-    return Math.round((base + extra) * 100) / 100;
+    return this.roundMoney(amount);
   }
 
   private buildShipping(): any {
