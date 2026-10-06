@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, OnDestroy } from '@angular/core';
 
 import { Platform, ToastController, AlertController } from '@ionic/angular';
 import { LoaderService, User, UserService } from 'kng2-core';
@@ -8,6 +8,8 @@ import { SwUpdate } from '@angular/service-worker';
 import { SplashScreen } from '@capacitor/splash-screen';
 import { StatusBar, Style } from '@capacitor/status-bar';
 import { Network } from '@capacitor/network';
+import { interval, Subject } from 'rxjs';
+import { takeUntil } from 'rxjs/operators';
 
 
 @Component({
@@ -15,7 +17,7 @@ import { Network } from '@capacitor/network';
   templateUrl: 'app.component.html',
   styleUrls: ['app.component.scss']
 })
-export class Kio2Admin {
+export class Kio2Admin implements OnDestroy {
   currentUser: User = new User();
   NETWORK_ISSUE: boolean;
   NETWORK_APP_ISSUE: boolean;
@@ -28,6 +30,7 @@ export class Kio2Admin {
   private sessionCheckInterval: any;
   private readonly SESSION_TIMEOUT_MS = 12 * 60 * 60 * 1000; // 12 heures
   private readonly CHECK_INTERVAL_MS = 5 * 60 * 1000; // 5 minutes
+  private _destroying$ = new Subject<void>();
 
   constructor(
     private $engine: EngineService,
@@ -84,6 +87,24 @@ export class Kio2Admin {
         setTimeout(()=> force && document.location.reload(true),4000)
       });
 
+      // Vérification périodique des mises à jour (toutes les 2 heures)
+      // Note: les intervals sont throttle quand l'onglet est inactif,
+      // donc on utilise Date.now() pour calculer le delta réel
+      const checkInterval = 20 * 60 * 1000; // Vérifie toutes les 20 min
+      const updateInterval = 2 * 60 * 60 * 1000; // Mais update seulement si 2h écoulées
+      let lastCheck = Date.now();
+      interval(checkInterval).pipe(
+        takeUntil(this._destroying$)
+      ).subscribe(() => {
+        const now = Date.now();
+        if (now - lastCheck >= updateInterval) {
+          lastCheck = now;
+          if (this.$update.isEnabled) {
+            this.$update.checkForUpdate().catch(() => {});
+          }
+        }
+      });
+
       //
       // SIMPLE NETWORK CHECKER INFO
       // 'wifi' | 'cellular' | 'none' | 'unknown'
@@ -94,6 +115,11 @@ export class Kio2Admin {
     });
   }
 
+
+  ngOnDestroy() {
+    this._destroying$.next();
+    this._destroying$.complete();
+  }
 
   onInit(user: User) {
 
