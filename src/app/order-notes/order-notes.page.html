@@ -1,0 +1,33 @@
+<div class="order-notes">
+  <h4>Notes</h4>
+
+  <div class="field door" [hidden]="!shows('shipping.note')">
+    <ion-label>Code porte, visible du livreur</ion-label>
+    <ion-textarea rows="2" maxlength="200" [(ngModel)]="note"></ion-textarea>
+  </div>
+
+  <div class="field private" [hidden]="!shows('shipping.privateNote')">
+    <ion-label>Accès, équipe seulement</ion-label>
+    <ion-textarea rows="3" maxlength="512" [(ngModel)]="privateNote"></ion-textarea>
+  </div>
+
+  <div class="field bill" [hidden]="!shows('billNote')">
+    <ion-label>Note de facture</ion-label>
+    <ion-textarea rows="2" maxlength="512" [(ngModel)]="billNote"></ion-textarea>
+  </div>
+
+  <div class="field" [hidden]="!shows('item.note')">
+    <ion-label>Note au commerçant</ion-label>
+    <ion-textarea rows="3" maxlength="1500" [(ngModel)]="itemNote"></ion-textarea>
+  </div>
+
+  <div class="field" [hidden]="!shows('fulfillment.note')">
+    <ion-label>Note du problème</ion-label>
+    <ion-textarea rows="3" [(ngModel)]="fulfillmentNote"></ion-textarea>
+  </div>
+
+  <div class="actions">
+    <ion-button mode="ios" fill="outline" (click)="onClose()">Fermer</ion-button>
+    <ion-button mode="ios" (click)="onSave()">Enregistrer</ion-button>
+  </div>
+</div>

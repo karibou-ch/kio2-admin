@@ -175,6 +175,20 @@ export class ShopperPage implements OnInit {
     }).then(alert => alert.present());
   }
 
+  doDisplayPrivateNote(order) {
+    const text = String(order.shipping && order.shipping.privateNote || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/\n/g, '<br>');
+    this.$alert.create({
+      header: 'Accès, équipe',
+      subHeader: order.shipping.name,
+      message: text,
+      buttons: ['OK']
+    }).then(alert => alert.present());
+  }
+
   getOrderRank(order: Order) {
     const prefix = this.hubsRank[order.hub].prefix;
     return prefix + order.rank;

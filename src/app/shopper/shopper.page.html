@@ -137,6 +137,12 @@
 
       <ion-item-options side="end">
         <ion-item-option class="phone">
+          <ion-label [hidden]="!order.shipping.privateNote">
+            <ion-button mode="ios" (click)="doDisplayPrivateNote(order)">
+              <ion-icon name="chatbubble-ellipses-outline"></ion-icon>
+            </ion-button>
+          </ion-label>
+
           <ion-label >
             <ion-button mode="ios" color="primary" (click)="doDisplayMail(order)">
               <ion-icon name="mail"></ion-icon>
@@ -180,7 +186,7 @@
             &nbsp;<span [hidden]="order.customer.orders>5" class="customer-new">NEW!{{order.customer.orders}}</span>
           </h3>
           <h2>{{ order.shipping.streetAdress }},  <b>é:{{order.shipping.floor}}</b> </h2>
-          <p class="note">{{ order.shipping.note }}</p>
+          <p class="note">{{ order.shipping.note }} <span class="private-mark" [hidden]="!order.shipping.privateNote">💬</span></p>
           <div class="shopper-info" >
             {{getShopperInfo(order)}}
           </div>

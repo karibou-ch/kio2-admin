@@ -1,11 +1,12 @@
 /* eslint-disable @angular-eslint/component-selector */
 import { Component, OnInit, OnDestroy, ChangeDetectorRef } from '@angular/core';
 import { EngineService, OrderStatus, OrdersCtx } from '../services/engine.service';
-import { User, LoaderService, OrderService, Order, OrderItem, EnumCancelReason, CalendarService } from 'kng2-core';
+import { User, UserService, LoaderService, OrderService, Order, OrderItem, EnumCancelReason, CalendarService } from 'kng2-core';
 import { ToastController, PopoverController, ModalController, LoadingController, IonItemSliding } from '@ionic/angular';
 import { OrdersItemsPage, OrdersByItemsPage } from './orders-items.page';
+import { OrderNotes, OrderNotesResult } from '../order-notes/order-notes.page';
 import { Router, ActivatedRoute } from '@angular/router';
-import { interval } from 'rxjs';
+import { forkJoin, interval, Observable } from 'rxjs';
 
 export class OrderByItem {
   oid: number;
@@ -86,6 +87,7 @@ export class OrdersCustomerPage implements OnInit, OnDestroy {
     public $route: ActivatedRoute,
     public $router: Router,
     public $order: OrderService,
+    public $userService: UserService,
     public $cdr: ChangeDetectorRef,
     private $calendar: CalendarService
   ) {
@@ -524,6 +526,67 @@ export class OrdersCustomerPage implements OnInit, OnDestroy {
 
   isMoveOrderOpen(order: Order) {
     return this.moveOrderOid === order.oid;
+  }
+
+  async doEditOrderNotes(order: Order, sliding?: IonItemSliding) {
+    if (sliding) {
+      sliding.close();
+    }
+    const pop = await this.$popup.create({
+      component: OrderNotes,
+      translucent: false,
+      cssClass: 'customer-contact-popover',
+      componentProps: {
+        order,
+        fields: ['shipping.note', 'shipping.privateNote', 'billNote']
+      }
+    });
+    const closed = pop.onDidDismiss();
+    await pop.present();
+    const result = await closed;
+    const data = result.data as OrderNotesResult;
+    if (!data) {
+      return;
+    }
+    const jobs: Observable<any>[] = [];
+    const shipping: { note?: string, privateNote?: string } = {};
+    if (data.note !== undefined) {
+      shipping.note = data.note;
+    }
+    if (data.privateNote !== undefined) {
+      shipping.privateNote = data.privateNote;
+      if (this.user.isAdmin()) {
+        jobs.push(this.$userService.updateAttribute(order.customer.id, 'plan-note', data.privateNote));
+      }
+    }
+    if (shipping.note !== undefined || shipping.privateNote !== undefined) {
+      jobs.push(this.$order.updateShippingNote(order, shipping));
+    }
+    if (data.billNote !== undefined) {
+      jobs.push(this.$order.updateBillNote(order, data.billNote));
+    }
+    if (!jobs.length) {
+      return;
+    }
+    forkJoin(jobs).subscribe(() => {
+      if (data.note !== undefined) {
+        order.shipping.note = data.note;
+      }
+      if (data.privateNote !== undefined) {
+        order.shipping.privateNote = data.privateNote;
+      }
+      if (data.billNote !== undefined) {
+        order.customer.billNote = data.billNote;
+      }
+      this.onDone('Notes enregistrées');
+    }, error => {
+      this.$toast.create({
+        message: error.error || error.message,
+        duration: 5000,
+        color: 'danger',
+        position: 'bottom'
+      }).then(alert => alert.present());
+    });
   }
 
   openMoveOrder(order: Order, sliding?: IonItemSliding) {

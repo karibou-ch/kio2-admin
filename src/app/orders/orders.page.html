@@ -142,8 +142,8 @@
           </ion-button>
         </ion-item-option>
       </ion-item-options>
-      <ion-item-options side="end" class="shipping" [hidden]="!user.isAdmin() && !user.hasRole('operator')">
-        <ion-item-option color="secondary">
+      <ion-item-options side="end" class="shipping" [hidden]="!user.isAdmin() && !user.hasRole('operator') && !user.hasRole('logistic')">
+        <ion-item-option class="fees" [hidden]="!user.isAdmin() && !user.hasRole('operator')">
           <ion-select [(ngModel)]="order.payment.fees.shipping"
                       color="primary"
                       [selectedText]="order.payment.fees.shipping + ' fr'"
@@ -163,7 +163,7 @@
             <ion-select-option value="30.00">30 fr</ion-select-option>
           </ion-select>
         </ion-item-option>
-        <ion-item-option>
+        <ion-item-option class="bags" [hidden]="!user.isAdmin() && !user.hasRole('operator')">
           <ion-select  placeholder="Nb sacs"
                         [(ngModel)]="order.shipping.bags"
                         [selectedText]="order.shipping.bags? (order.shipping.bags  + ' sacs'):'Nb sacs'"
@@ -176,6 +176,9 @@
             <ion-select-option value="5">5 sac</ion-select-option>
             <ion-select-option value="6">6 sac</ion-select-option>
           </ion-select>
+        </ion-item-option>
+        <ion-item-option class="notes" [hidden]="!user.isAdmin() && !user.hasRole('logistic')">
+          <ion-button mode="ios" fill="clear" (click)="doEditOrderNotes(order, sliding)">Notes</ion-button>
         </ion-item-option>
 
       </ion-item-options>
@@ -214,6 +217,7 @@
 
             &nbsp;<span [hidden]="order.customer.orders>5" class="customer-new">NEW! {{order.customer.orders}}</span>
           </h2>
+          <p class="bill-note" [hidden]="!order.customer.billNote">{{order.customer.billNote}}</p>
         </ion-label>
         <button mode="ios" expandable color="danger" class="hidden-sm capture" (click)="orderCapture(order)"
           [hidden]="!user.isAdmin()||!isOrderCapturable(order)">

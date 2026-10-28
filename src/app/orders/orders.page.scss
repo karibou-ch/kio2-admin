@@ -46,6 +46,31 @@ h1.info{
   align-items: center;
   background: rgba(0, 105, 99, 0.35);
   &.shipping{
+    ion-item-option.fees {
+      --background: #c6efd4;
+      color: #01332f;
+      ion-select {
+        color: #01332f;
+        --placeholder-color: #01332f;
+      }
+    }
+    ion-item-option.bags {
+      --background: #006a64;
+      color: #fff;
+      ion-select {
+        color: #fff;
+        --placeholder-color: #fff;
+      }
+    }
+    ion-item-option.notes {
+      --background: #012421;
+      color: #fff;
+      ion-button {
+        --color: #fff;
+        color: #fff;
+        font-weight: 700;
+      }
+    }
   }
 }
 
@@ -385,6 +410,16 @@ ion-item-options{
 
 .rank-danger {
   border: 4px solid #e44e00;
+}
+
+.bill-note {
+  display: inline-block;
+  margin-top: 4px;
+  padding: 1px 6px;
+  background: #111;
+  color: #fff;
+  font-weight: 700;
+  font-size: 12px;
 }
 
 //

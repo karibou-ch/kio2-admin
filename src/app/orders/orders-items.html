@@ -121,6 +121,13 @@
     <ng-container *ngFor="let item of sortedItem(order)">
     <ion-item-sliding #sliding>
       <ion-item-options side="end" >
+        <ion-item-option [hidden]="!user.isAdmin()">
+          <ion-button class="avoid"
+                  color="primary" slot="end" tabindex="-1"
+                  (click)="doEditItemNote(order, item, sliding)">
+            <ion-icon name="create-outline"></ion-icon>&nbsp;note
+          </ion-button>
+        </ion-item-option>
         <ion-item-option [hidden]="isPaid(order) || !user.isAdmin()">
           <ion-button class="avoid"
                   color="secondary" slot="end" tabindex="-1"
@@ -182,7 +189,7 @@
 
       <!-- CUSTOMER MESSAGE -->
       <ion-item class="header-audio" [hidden]="!item.note">
-        <div class="note red"  tabindex="-1" [innerHtml]="item.note"></div>
+        <div class="note red" tabindex="-1">{{item.note}}</div>
       </ion-item>
       <ion-item class="header-audio" *ngIf="item.audio">
         <!-- IOS ISSUE -->

@@ -26,7 +26,7 @@
   <ion-list>  
 
     <!-- DISPLAY ORDERS -->
-    <ion-item-sliding *ngFor="let order of ordersAll">
+    <ion-item-sliding #sliding *ngFor="let order of ordersAll">
       <ion-item-options>
         <ion-item-option side="start" [hidden]="order.payment.status!='invoice'">
           <ion-button mode="ios" expandable (click)="orderInvoicePaid(order)">
@@ -53,6 +53,11 @@
               <ion-icon name="call"></ion-icon>             
             </ion-button> 
           </ion-label>
+          <ion-label>
+            <ion-button mode="ios" (click)="doEditBillNote(order, sliding)">
+              Note facture
+            </ion-button>
+          </ion-label>
         </ion-item-option>
       </ion-item-options>
       <ion-item  [class.pending]="order.payment.status=='invoice'">
@@ -69,6 +74,7 @@
           <h3 text-capitalize><b>{{order.oid}}</b> - {{ order.shipping.name }} <span [hidden]="!isDeposit(order)"> // {{order.customer.displayName}}</span></h3>
           <h2>{{ order.shipping.streetAdress }},  <b>é:{{order.shipping.floor}}</b> </h2>
           <p class="note">{{ order.shipping.note }}</p>
+          <p class="bill-note" [hidden]="!order.customer.billNote">{{ order.customer.billNote }}</p>
         </ion-label>
         <ion-reorder slot="end"></ion-reorder>
       </ion-item>

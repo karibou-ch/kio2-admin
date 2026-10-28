@@ -87,7 +87,7 @@
         <ion-select-option *ngFor="let plan of customerPlans" [value]="plan.id">{{ plan.id }}</ion-select-option>
       </ion-select>
     </ion-item>
-    <ion-item>
+    <ion-item [hidden]="!user.isAdmin()">
       <ion-label position="fixed" class="ion-text-wrap" color="primary">Note plan</ion-label>
       <ion-textarea
         rows="4"

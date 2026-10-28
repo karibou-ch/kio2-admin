@@ -5,6 +5,7 @@ import { Order, EnumFulfillments, OrderService, OrderItem, audioMimeType, Produc
 import { EngineService } from 'src/app/services/engine.service';
 import { Router } from '@angular/router';
 import { CustomerMessage } from '../customer-message/customer-message.page';
+import { OrderNotes, OrderNoteField, OrderNotesResult } from '../order-notes/order-notes.page';
 
 @Component({
   selector: 'kio-orders-items',
@@ -394,6 +395,19 @@ export class OrdersItemsPage implements OnInit {
       }
     );
   }
+  private openOrderNotes(order: Order, fields: OrderNoteField[], item?: OrderItem): Promise<OrderNotesResult> {
+    return this.$popup.create({
+      component: OrderNotes,
+      translucent: false,
+      cssClass: 'customer-contact-popover',
+      componentProps: { order, item, fields }
+    }).then(pop => {
+      const closed = pop.onDidDismiss();
+      pop.present();
+      return closed.then(result => result.data);
+    });
+  }
+
   async doAskCancel($event, order, item) {
     const pop = await this.$popup.create({
       component: CustomerMessage,
@@ -449,12 +463,26 @@ export class OrdersItemsPage implements OnInit {
       }, error => this.doToast(error.error, error));
   }
 
-  doIssue(order, item, issue = EnumOrderIssue.issue_missing_product_danger) {
+  async doEditItemNote(order: Order, item: OrderItem, sliding?: IonItemSliding) {
+    if (sliding) {
+      sliding.close();
+    }
+    const data = await this.openOrderNotes(order, ['item.note'], item);
+    if (!data || !data.itemNote) {
+      return;
+    }
+    this.$order.updateItemNote(order, item, data.itemNote).subscribe(updated => {
+      this.syncUpdatedItem(order, item, updated);
+      this.doToast('Note enregistrée');
+    }, error => this.doToast(error.error, error));
+  }
 
-   if (!confirm('MARQUER UNE ERREUR')) {
-    return;
-   }
-   this.$order.updateIssue(order,item,issue)
+  doIssue(order, item, issue = EnumOrderIssue.issue_missing_product_danger) {
+   this.openOrderNotes(order, ['fulfillment.note'], item).then(data => {
+    if (!data || !data.fulfillmentNote) {
+      return;
+    }
+    this.$order.updateIssue(order, item, issue, data.fulfillmentNote)
    .subscribe(ok => {
       this.doToast('Erreur enregistrée');
       this.syncUpdatedItem(order, item, ok);
@@ -475,6 +503,7 @@ export class OrdersItemsPage implements OnInit {
 
       this.computeDeltaPrice(order);
     }, error => this.doToast(error.error, error));
+   });
   }
 
   doOpenProduct(item: OrderItem) {

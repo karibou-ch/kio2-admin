@@ -15,6 +15,8 @@ import { OrdersCollectPage } from './orders-collect.page';
 import { OrderCreatePage } from './order-create.page';
 import { CustomerMessageModule } from '../customer-message/customer-message.module';
 import { CustomerMessage } from '../customer-message/customer-message.page';
+import { OrderNotesModule } from '../order-notes/order-notes.module';
+import { OrderNotes } from '../order-notes/order-notes.page';
 
 @NgModule({
   imports: [
@@ -23,9 +25,10 @@ import { CustomerMessage } from '../customer-message/customer-message.page';
     IonicModule,
     CalendarPageModule,
     CustomerMessageModule,
+    OrderNotesModule,
     OrdersCustomerPageRoutingModule
   ],
-  entryComponents:[CustomerMessage, CalendarPage, OrdersItemsPage, OrdersByItemsPage, OrdersPlanningPage],
+  entryComponents:[CustomerMessage, OrderNotes, CalendarPage, OrdersItemsPage, OrdersByItemsPage, OrdersPlanningPage],
   declarations: [OrdersCustomerPage, OrdersItemsPage, OrdersByItemsPage, OrdersPlanningPage, OrdersCollectPage, OrderCreatePage]
 })
 export class OrdersPageModule {}

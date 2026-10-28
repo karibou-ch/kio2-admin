@@ -1,7 +1,8 @@
 import { Component, OnInit } from '@angular/core';
 import { OrderService, Order, Config, User } from 'kng2-core';
 import { EngineService } from '../services/engine.service';
-import { AlertController, ToastController } from '@ionic/angular';
+import { AlertController, PopoverController, ToastController, IonItemSliding } from '@ionic/angular';
+import { OrderNotes, OrderNotesResult } from '../order-notes/order-notes.page';
 
 @Component({
   selector: 'app-invoice',
@@ -22,6 +23,7 @@ export class InvoicePage implements OnInit {
   constructor(
     private $alert: AlertController,
     private $engine: EngineService,
+    private $popup: PopoverController,
     public $toast: ToastController,
     private $order: OrderService,
   ) {
@@ -108,6 +110,33 @@ export class InvoicePage implements OnInit {
       subHeader: order.customer.displayName,
       message: 'Contacter <a href="mailto:' + order.customer.email + '">' + order.customer.email + '</a>',
     }).then(alert => alert.present());
+  }
+
+  async doEditBillNote(order: Order, sliding?: IonItemSliding) {
+    if (sliding) {
+      sliding.close();
+    }
+    const pop = await this.$popup.create({
+      component: OrderNotes,
+      translucent: false,
+      cssClass: 'customer-contact-popover',
+      componentProps: {
+        order,
+        fields: ['billNote']
+      }
+    });
+    const closed = pop.onDidDismiss();
+    await pop.present();
+    const data = (await closed).data as OrderNotesResult;
+    if (!data || data.billNote === undefined) {
+      return;
+    }
+    this.$order.updateBillNote(order, data.billNote).subscribe(() => {
+      order.customer.billNote = data.billNote;
+      this.onDone('Note facture enregistrée');
+    }, error => {
+      this.onDone(error.error || error.message);
+    });
   }
 
   getOrderRank(order: Order) {

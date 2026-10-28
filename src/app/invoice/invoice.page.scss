@@ -57,6 +57,14 @@ p{
   &.note{
     min-height: 14px;
   }
+  &.bill-note {
+    display: inline-block;
+    margin-top: 4px;
+    padding: 1px 6px;
+    background: #111;
+    color: #fff;
+    font-weight: 700;
+  }
   font-size:0.8rem!important;
   white-space:initial;
 }
