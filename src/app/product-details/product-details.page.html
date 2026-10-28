@@ -186,7 +186,7 @@
           <ion-toggle  color="primary" slot="end" ngDefaultControl [(ngModel)]="product.attributes.boost"></ion-toggle>
         </ion-item>
 
-        <ion-item >
+        <ion-item [hidden]="!user.isAdmin()">
           <ion-label>Spécifique Entreprise</ion-label>
           <ion-toggle  color="primary" slot="end" ngDefaultControl  [(ngModel)]="product.attributes.business"></ion-toggle>
         </ion-item>
