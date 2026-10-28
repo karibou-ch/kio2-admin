@@ -74,8 +74,8 @@ export class ShopperPage implements OnInit {
     if (this.hubs.length) {
       this.hubs.forEach(hub => {
         hub.orders = 0;
-        this.hubsRank[hub.id] = hub;
-        this.hubsRank[hub.id].prefix = hub.name[0].toUpperCase();
+        this.hubsRank[this.hubId(hub.id)] = hub;
+        this.hubsRank[this.hubId(hub.id)].prefix = hub.name[0].toUpperCase();
       });
       //
       // if you are associed to one HUB
@@ -190,8 +190,16 @@ export class ShopperPage implements OnInit {
   }
 
   getOrderRank(order: Order) {
-    const prefix = this.hubsRank[order.hub].prefix;
-    return prefix + order.rank;
+    const hub = this.hubsRank[this.hubId(order.hub)] || { prefix: '' };
+    return hub.prefix + order.rank;
+  }
+
+  private hubId(value): string {
+    if (!value) {
+      return '';
+    }
+    const id = value._id || value.id || value;
+    return id.toString ? id.toString() : String(id);
   }
 
   /**
@@ -297,7 +305,11 @@ export class ShopperPage implements OnInit {
         if(order.shipping.parent){
           return;
         }
-        this.hubs.find(hub =>  order.hub === hub.id).orders ++;
+        const hub = this.hubs.find(item => this.hubId(order.hub) === this.hubId(item.id));
+        if (!hub) {
+          return;
+        }
+        hub.orders++;
       });
 
       const select = this.hubs.find(hub => hub.orders > 0);
@@ -444,9 +456,11 @@ export class ShopperPage implements OnInit {
 
   togglePlanning(plan) {
     if (this.currentPlanning === plan) {
-      return this.currentPlanning = undefined;
+      this.currentPlanning = undefined;
+    } else {
+      this.currentPlanning = plan;
     }
-    this.currentPlanning = plan;
+    this.selectedOrder = {};
   }
 
   toggleReorder() {
@@ -524,6 +538,18 @@ export class ShopperPage implements OnInit {
     }
   }
 
+  shippingTimesFor(plan: number|string): string[] {
+    const times = [];
+    for (let hour = 8; hour <= 19; hour++) {
+      times.push(hour + ':00', hour + ':30');
+    }
+    const current = this.shippingShopper[plan] && this.shippingShopper[plan].time;
+    if (current && times.indexOf(current) === -1) {
+      times.unshift(current);
+    }
+    return times;
+  }
+
   setShippingShopper($event:any) {
     const plan = this.currentPlanning;
     const shopper = $event.shopper || this.shippingShopper[plan].shopper || this.shippingShoppers[0];
@@ -578,6 +604,7 @@ export class ShopperPage implements OnInit {
     this.currentHub = this.hubs.find(h => h.id === hub.id) || {};
     this.currentHub.selected = true;
     this.currentPlanning = null;
+    this.selectedOrder = {};
     //
     // FIXME, currently force find-all-orders to reset local shippingShopper[plan]
     // this.$engine.findAllOrders();

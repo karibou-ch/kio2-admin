@@ -42,12 +42,52 @@ ion-note{
 ion-select {
   max-width: fit-content;
   font-size: 15px;
-  label{
-    width: 150px;
-
-  }
   &.block{
     max-width: 95%;
+    label{
+      width: 150px;
+    }
+  }
+}
+
+.planning-row{
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--ion-color-kio-primary);
+  padding: 6px 10px;
+  .chip-label{
+    flex: 0 0 auto;
+  }
+  ion-select{
+    position: relative;
+    z-index: 1;
+    flex: 0 0 auto;
+    max-width: none;
+    color: black;
+    background-color: #eeeeee82;
+    border-radius: 13px;
+    --color: black;
+    --placeholder-color: black;
+    --padding-top: 2px;
+    --padding-bottom: 2px;
+    --padding-start: 10px;
+    --padding-end: 10px;
+    label{
+      width: auto;
+    }
+    &::part(text),
+    &::part(icon),
+    &::part(placeholder){
+      color: black;
+    }
+  }
+  .planning-time{
+    min-width: 88px;
+  }
+  .planning-mail{
+    flex: 1 1 auto;
+    min-width: 0;
   }
 }
 

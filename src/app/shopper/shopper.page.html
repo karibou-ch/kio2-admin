@@ -41,42 +41,21 @@
               (click)="toggleReorder()"><b><ion-icon name="reorder-two-outline"></ion-icon></b>
       </button>
     </ion-item>
-    <div *ngIf="currentPlanning" >
-      <!-- WHO AND WHEN -->
-      <ion-item class="planning">
-
-        <ion-label slot="start"   class="time-label ion-text-wrap">
-          <span id="click-open-time" class="chip-label"> T {{currentPlanning}} ({{currentOrders.length}}) - {{shippingShopper[currentPlanning].time}}</span>
-        </ion-label>
-
-        <div slot="end">
-          <ion-select  placeholder="Plan ?"
-            [hidden]="!currentHub"
-            (ngModelChange)="setShippingShopper({shopper:$event})"
-            [(ngModel)]="shippingShopper[currentPlanning].shopper"
-            interface="popover">
-            <ion-select-option *ngFor="let shopper of shippingShoppers"  [value]="shopper">{{shopper}}</ion-select-option>
-          </ion-select>
-        </div>
-
-        <!-- TIME SELECTION -->
-        <ion-popover trigger="click-open-time" triggerAction="click" class="datetime-popover">
-          <ng-template>
-            <ion-datetime
-              presentation="time"
-              locale="fr-FR"
-              [showDefaultButtons]="true"
-              pickerFormat="HH:mm"
-              [(ngModel)]="shippingShopper[currentPlanning].time"
-              (ngModelChange)="setShippingShopper({time:$event})"
-              hourCycle="h23"
-              minuteValues="0,30">
-            </ion-datetime>
-          </ng-template>
-        </ion-popover>
-
-
-      </ion-item>
+    <div class="planning-row" *ngIf="currentPlanning">
+      <span class="chip-label">T {{currentPlanning}} ({{currentOrders.length}})</span>
+      <ion-select class="planning-time" placeholder="Heure"
+        interface="popover"
+        [(ngModel)]="shippingShopper[currentPlanning].time"
+        (ngModelChange)="setShippingShopper({time:$event})">
+        <ion-select-option *ngFor="let time of shippingTimesFor(currentPlanning)" [value]="time">{{time}}</ion-select-option>
+      </ion-select>
+      <ion-select class="planning-mail" placeholder="Livreur"
+        [hidden]="!currentHub"
+        interface="popover"
+        [(ngModel)]="shippingShopper[currentPlanning].shopper"
+        (ngModelChange)="setShippingShopper({shopper:$event})">
+        <ion-select-option *ngFor="let shopper of shippingShoppers" [value]="shopper">{{shopper}}</ion-select-option>
+      </ion-select>
     </div>
     <!-- SEARCH -->
     <ion-searchbar
@@ -88,21 +67,6 @@
       (ionInput)="onSearchInput($event)"
       (ionClear)="onSearchCancel($event)">
     </ion-searchbar>
-
-    <!-- TIME SELECTION -->
-    <ion-popover #popover trigger="click-open-time" triggerAction="click" class="datetime-popover">
-      <ng-template>
-        <ion-datetime
-          presentation="time"
-          locale="fr-FR"
-          pickerFormat="HH mm"
-          [(ngModel)]="shippingShopper[currentPlanning].time"
-          (ngModelChange)="setShippingShopper({time:$event})"
-          hourCycle="h24"
-          minuteValues="0,30">
-        </ion-datetime>
-      </ng-template>
-    </ion-popover>
 
     <!-- HUBS -->
     <ion-item class="hub" lines="none" [hidden]="!hubs.length || !orders.length">
