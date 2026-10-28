@@ -25,7 +25,10 @@ export class TrackerPage implements OnInit, OnDestroy {
   private map;
   private userMarker;
   private markers = [];
+  private routeLine;
   private closestMarkers;
+  // Segments gris entre les arrêts, dans l'ordre de la tournée. false pour les masquer.
+  private showSegments = true;
 
   // private geoSub: Subscription;
   private directionsDisplay;
@@ -208,6 +211,7 @@ export class TrackerPage implements OnInit, OnDestroy {
     this.deleteMarkers();
     // global marker popop
     let currentInfoWindow=null;
+    const path = [];
     orders.forEach((order, i) => {
       if (!order.shipping.geo) {
         return;
@@ -216,8 +220,26 @@ export class TrackerPage implements OnInit, OnDestroy {
       const marker = new google.maps.Marker({
         position: pos,
         map: this.map,
-        icon: 'http://chart.apis.google.com/chart?chst=d_map_spin&chld=0.8|0|00FF88|13|b|' + (order.rank).toString()
+        label: {
+          text: String(order.rank),
+          color: '#01332f',
+          fontSize: '12px',
+          fontWeight: '700'
+        },
+        icon: {
+          path: google.maps.SymbolPath.CIRCLE,
+          scale: 14,
+          fillColor: '#00FF88',
+          fillOpacity: 1,
+          strokeColor: '#01332f',
+          strokeWeight: 1,
+          anchor: new google.maps.Point(0, 0),
+          labelOrigin: new google.maps.Point(0, 0)
+        },
+        optimized: false,
+        zIndex: 2
       });
+      path.push(pos);
       this.markers.push(marker);
       // set popup window on marker
 
@@ -242,6 +264,28 @@ export class TrackerPage implements OnInit, OnDestroy {
 
       this.markerBounds.extend(pos); // extend markerBounds with each marker (for the zoom)
     });
+
+    if (this.showSegments && path.length > 1) {
+      this.routeLine = new google.maps.Polyline({
+        path,
+        map: this.map,
+        strokeColor: '#8a8f94',
+        strokeOpacity: 0.55,
+        strokeWeight: 3,
+        zIndex: 1,
+        icons: [{
+          icon: {
+            path: google.maps.SymbolPath.FORWARD_CLOSED_ARROW,
+            scale: 2.5,
+            strokeColor: '#5f656b',
+            fillColor: '#5f656b',
+            fillOpacity: 0.8
+          },
+          offset: '40px',
+          repeat: '80px'
+        }]
+      });
+    }
 
     // google.maps.event.addListener(this.map, "click", function(event) {
     //   this.markers.forEach(marker => {
@@ -284,6 +328,10 @@ export class TrackerPage implements OnInit, OnDestroy {
   // Deletes all markers in the array by removing references to them.
   deleteMarkers() {
     this.clearMarkers();
+    if (this.routeLine) {
+      this.routeLine.setMap(null);
+      this.routeLine = null;
+    }
     this.markers = [];
     this.markerBounds = new google.maps.LatLngBounds();
   }

@@ -17,6 +17,8 @@
                     default-src * data: *; 
                     style-src * 'unsafe-inline'; 
                     script-src * 'unsafe-inline' 'unsafe-eval' data:;
+                    worker-src 'self' blob:;
+                    img-src 'self' https: data: blob:;
                     media-src 'self' data: blob: unsafe: *;">
   <meta name="description" content="Karibou.ch - K. Vendor/Logistic">         
   <link rel="icon" type="image/x-icon" href="assets/icon/favicon.ico">
