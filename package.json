@@ -1,15 +1,15 @@
 {
   "name": "kio2-admin",
-  "version": "7.0.42",
+  "version": "7.0.54",
   "author": "olivier@karibou.ch",
   "homepage": "https://karibou.ch/",
   "scripts": {
     "ng": "ng",
-    "start": "ng serve",
+    "start": "NODE_OPTIONS=--openssl-legacy-provider ng serve",
     "predeploy": "npm version patch --no-git-tag-version",
-    "build": "npm run predeploy && npx ionic build prod && npm run sentry:sourcemaps",
-    "watch": "ng build --watch --configuration development",
-    "test": "ng test",
+    "build": "npm run predeploy && NODE_OPTIONS=--openssl-legacy-provider npx ionic build prod && npm run sentry:sourcemaps",
+    "watch": "NODE_OPTIONS=--openssl-legacy-provider ng build --watch --configuration development",
+    "test": "NODE_OPTIONS=--openssl-legacy-provider ng test",
     "lint": "ng lint",
     "sentry:sourcemaps": "sentry-cli sourcemaps inject --org evaletolab --project kio-admin-v3 ./www && sentry-cli sourcemaps upload --org evaletolab --project kio-admin-v3 ./www"
   },
