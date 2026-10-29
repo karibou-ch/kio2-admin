@@ -34,16 +34,6 @@ button.action{
 }
 
 
-.loader {
-  position: fixed;
-  width: 100vw;
-  height: 100vh;
-  padding: 46%;
-  z-index: 1;
-  background: rgba(12, 12, 12, 0.24);
-  color: white;
-}
-
 ion-chip{
   font-size: 12px;
   flex-shrink: 0; // Empêche les chips de rétrécir
@@ -116,20 +106,6 @@ ion-chip{
   height: 0;
   opacity: 0;
   pointer-events: none;
-}
-
-@keyframes rotating {
-  from{
-      -webkit-transform: rotate(0deg);
-  }
-  to{
-      -webkit-transform: rotate(360deg);
-  }
-}
-
-.rotating {
-  -webkit-animation: rotating 2s linear infinite;
-  animation: rotating 2s linear infinite;
 }
 
 // ============================================================================

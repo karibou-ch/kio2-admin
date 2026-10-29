@@ -105,3 +105,36 @@ button.cancel-danger {
   border-bottom: 1px dotted var(--ion-color-primary);
   cursor: pointer;
 }
+
+.loader {
+  position: fixed;
+  width: 100vw;
+  height: 100vh;
+  padding: 46%;
+  z-index: 1;
+  background: rgba(12, 12, 12, 0.24);
+  color: white;
+}
+
+.rotating {
+  -webkit-animation: rotating 2s linear infinite;
+  animation: rotating 2s linear infinite;
+}
+
+@keyframes rotating {
+  from {
+    -webkit-transform: rotate(0deg);
+  }
+  to {
+    -webkit-transform: rotate(360deg);
+  }
+}
+
+.bill-note {
+  display: inline-block;
+  margin-top: 4px;
+  padding: 1px 6px;
+  background: #111;
+  color: #fff;
+  font-weight: 700;
+}
