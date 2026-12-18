@@ -1,0 +1,74 @@
+---
+name: verify-kio2-admin
+description: "Prove kio2-admin behavior with one Karma spec under src/app, or by clicking the screen on http://localhost:4200/. Use when a change needs a named spec instead of an Ionic build or a screenshot. Shared services are proved in kng2-core. HTTP routes are proved in karibou-api."
+---
+
+# Verify kio2-admin
+
+kio2-admin is the Angular / Ionic app for vendors, logistics and operations. It calls kng2-core. It does not host Edgar, and it has no feature map imported from pr-assistant.
+
+## Launch
+
+From the repo root. `.nvmrc` is `22`. Source nvm only when `node` is not that major:
+
+```bash
+expected="$(tr -d '[:space:]' < .nvmrc)"
+actual="$(node -p "process.versions.node.split('.')[0]")"
+if [ "$actual" != "$expected" ]; then
+  . "$HOME/.nvm/nvm.sh"
+  nvm use
+fi
+NODE_OPTIONS=--openssl-legacy-provider npx ng test --watch=false --browsers=ChromeHeadless --include=<spec>
+```
+
+Ready means Karma prints the passing `it` and exits 0. One spec file. Do not run `npm test` (watch mode, whole suite). There is no one-shot npm script for a single spec. Pass `--watch=false` and `--include` yourself.
+
+The admin listens on `http://localhost:4200/` via `npm start` (`ng serve`, not `ionic serve`). One frontend on that port. Doctor treats the port as busy when either `127.0.0.1` or `::1` is listening. Leave a server this run did not start alone. The page URL stays `localhost`.
+
+Do not start a second copy of a surface this run did not own. Teardown stops only processes this run started. Never `pkill` by name (`ng`, `node`, `chrome`).
+
+## Doctor
+
+```bash
+.cursor/skills/verify-kio2-admin/scripts/doctor.sh
+```
+
+Read-only. Exit 0 when Node matches `.nvmrc` and no other `ng test` is already using this checkout. The port line is `free`, `busy`, or `unknown`. Start `ng serve` only when it says `free`. `unknown` is not free, and it does not block Karma. A failed doctor (wrong Node, or `ng test` already running) blocks Karma. `nvm` is sourced with nounset and errexit relaxed. Run doctor before every drive.
+
+## Drive
+
+There is no `features/` map in this repo. The Edgar feature map does not apply. Do not generate one.
+
+Name the spec that sits next to the code you changed. The `it` title in that file is the proof. A different `it` does not prove this one.
+
+When the change is a rendered screen, also open `http://localhost:4200/` (never `127.0.0.1`) and click the flow. `npm start` is `ng serve`. Do not use `ionic serve` as the proof. Start it only if port 4200 is free. The default build calls `http://localhost:4000` (`environment.ts`). This repo does not start karibou-api. If nothing answers there, the screen proof is INCONCLUSIVE. A Karma spec does not need that server. Do not take port 4000 if something is already listening.
+
+After an edit, rerun the specs of the same area, still not the whole suite:
+
+| Edit touches | Include |
+| --- | --- |
+| commandes | `src/app/orders/**/*.spec.ts` |
+| produits | `src/app/products/**/*.spec.ts` |
+| logistique | `src/app/shopper/**/*.spec.ts` |
+| facture | `src/app/invoice/**/*.spec.ts` |
+| clients | `src/app/customers/**/*.spec.ts` |
+
+
+## Evidence
+
+Write proof under `.cursor/skills/verify-kio2-admin/artifacts/<spec-id>/`. Keep `karma.txt` (stdout and stderr) and `exit.txt` (exit code). Name the spec path and the `it` title in the note you return.
+
+Proof standards:
+
+- Exercise the behavior the screen or the service actually uses. A private helper call is not the proof unless that helper is the change.
+- Karma's `progress` reporter does not print a passing `it` title. A failure names the spec.
+- A named `it` is proved only when exit 0, that file is the only `--include`, the log is `Executed N of N SUCCESS` with N at least 1 and no `skipped`, and that `it` is a plain `it(` in the file: not `xit`, `it.skip`, or `pending`, not inside `xdescribe`, and not left out by a `fit` or `fdescribe`. If the log shows `skipped`, or N is less than the total, this run does not prove that `it`.
+- A screenshot without a click is not proof of a screen.
+- `ng build` and lint are not proof.
+- Verdict: `VERIFIED | NOT VERIFIED | INCONCLUSIVE`. Missing Chrome is INCONCLUSIVE env. Do not swap the driver to make it green.
+
+## Cleanup
+
+Karma `--watch=false` ends the process it started. If a run is still alive, kill that PID only. Never `pkill node`.
+
+Cleanup does not delete `.cursor/skills/verify-kio2-admin/artifacts/`.
