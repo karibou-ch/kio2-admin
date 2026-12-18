@@ -1,0 +1,29 @@
+---
+description: Contrat de preuve kio2-admin — un spec Karma, écran vendeur sur localhost:4200. Toujours actif.
+alwaysApply: true # pragma: allowlist secret
+---
+
+# Projet
+
+Avant de dire done sur un comportement : lire `docs/README.CURSOR.md`.
+Skill : `.cursor/skills/verify-kio2-admin/`.
+Done = le driver nommé a tourné. Un build Ionic, un lint ou une capture seule ne prouvent pas un écran.
+
+## App
+
+- Admin Angular / Ionic : vendeur (`products`, `vendor`), logistique (`shopper`), opération (`customers`, `invoice`, `orders`, `issues`, `hubs`).
+- Les services partagés viennent de `kng2-core`. Ne pas les réécrire ici.
+- L'API HTTP se prouve dans `karibou-api` (mocha, un fichier, un `--grep`). Un spec Karma ne prouve pas une route.
+- `npm start` est `ng serve` (port 4200). Ce n'est pas `ionic serve`.
+- Pas de client `agentic-client`, pas de simulateur Jest, pas de serveur Edgar `:3000`.
+- Notes de version WhatsApp : `.cursor/rules/whatsapp-release-notes.mdc`.
+
+## Preuve
+
+- Spec : `NODE_OPTIONS=--openssl-legacy-provider npx ng test --watch=false --browsers=ChromeHeadless --include=<src/app/….spec.ts>`.
+- Un fichier. Jamais `npm test` (watch, suite entière).
+- Node : `.nvmrc` (22). `nvm use` avant Karma.
+- Navigateur : `npm start` seulement si `:4200` est libre. URL `http://localhost:4200/`. Jamais `127.0.0.1`.
+- Un second `ng serve` est interdit. Ne pas tuer un serveur que ce run n'a pas lancé.
+- Écran : cliquer le flux. Spec : le `it` nommé passe, exit 0.
+- Verdict : `VERIFIED | NOT VERIFIED | INCONCLUSIVE`.

@@ -1,0 +1,40 @@
+---
+description: >-
+  Une page de kio2-admin va dans docs/. Elle décrit un écran vendeur, logistique
+  ou admin. Le service partagé reste dans kng2-core. Pas de DESIGN Edgar ici.
+globs: docs/**/*.md
+alwaysApply: false
+---
+
+# Doc — kio2-admin
+
+Une page va dans le dépôt qui porte le code qu'elle décrit. Ici : vendeur, logistique, admin opérationnel.
+
+| Rôle | Où |
+| --- | --- |
+| Écran de ce dépôt | `docs/` (`products`, `vendor`, `orders`, `shopper`, `customers`, `invoice`, `issues`) |
+| Service partagé | `kng2-core` |
+| Spec métier HTTP | `karibou-api.wiki` |
+| Boutique | `karibou-seed` |
+| Thème | `karibou-seed` (`.cursor/rules/karibou-design.mdc`). Pas de `DESIGN.md` dans ce dépôt. |
+
+## Arbre
+
+| Niveau | Fichier | Rôle |
+| --- | --- | --- |
+| 1. Index | `docs/00.INDEX.md` | Absent tant qu'il n'est pas écrit. Ne pas l'inventer. |
+| 2. Racine | `N.<INVARIANT>.md` | Un besoin (vendeur, logistique ou admin). |
+| 3. Feuille | `N.<INVARIANT>.<SUJET>.md` | Cite sa racine, le symbole, le fichier, le spec. |
+
+## Gabarit
+
+1. `Déclencheur` — vendeur, logistique ou admin
+2. `Opérations` — méthode `kng2-core` ou route HTTP
+3. `Finalité`
+4. `ACL`
+5. `Edge cases`
+6. `Tests` — un spec Karma (`verify.mdc`)
+7. `WARNING`
+8. `Exemple de code`
+
+Pas de nouveau markdown sans demande. Bloc absent : écrire « absent ».
