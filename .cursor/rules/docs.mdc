@@ -35,7 +35,7 @@ Une page va dans le dépôt qui porte le code qu'elle décrit. Ici : vendeur, lo
 3. `Finalité`
 4. `ACL`
 5. `Edge cases`
-6. `Tests` — un spec Karma (`verify.mdc`)
+6. `Tests` — un spec Karma de la page
 7. `WARNING`
 8. `Exemple de code`
 
