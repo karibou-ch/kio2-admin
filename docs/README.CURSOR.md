@@ -36,6 +36,6 @@ Il n'y a pas de carte `features/` : la carte Edgar ne décrit pas cet admin. Le 
 | Driver | Commande | Fini quand |
 | --- | --- | --- |
 | Spec | `NODE_OPTIONS=--openssl-legacy-provider npx ng test --watch=false --browsers=ChromeHeadless --include=<src/app/….spec.ts>` | ce `it` passe, exit 0 |
-| Écran | `npm start` (`ng serve`) si `:4200` est libre, puis `http://localhost:4200/` | le flux est cliqué |
+| Écran | `npm start` (`ng serve`) si `:4200` est libre, puis `http://localhost:4200/` | le flux est cliqué, et `localhost:4000` répond déjà |
 
 Jamais `npm test`. Jamais `ionic serve` comme preuve. Jamais `127.0.0.1`. Node 22 (`.nvmrc`). Doctor avant Karma.
