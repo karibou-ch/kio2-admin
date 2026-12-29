@@ -92,12 +92,8 @@ export class ProductsPage implements OnInit {
 
   }
 
-  get isManager() {
-    return this.user.isAdmin() || this.user.hasRole('manager');
-  }
-
-  get isManagerOrLogistic(){
-    return this.user.isAdmin() || this.user.hasRole('manager') || this.user.hasRole('logistic');
+  get isOperator() {
+    return this.$engine.isOperator;
   }
 
   get shops(): Shop[]{
@@ -160,59 +156,28 @@ export class ProductsPage implements OnInit {
   }
 
   loadProducts(options: ProductsFilterOptions) {
-    const { forceShops, lastMinute, subscription, discount, lowstock } = options;
+    const { forceShops, lowstock } = options;
     this.isReady = false;
-
-
     const params:any = {};
-    params.shopname = ['no-shop-to-list'];
     this.noShop = true;
 
-    if (!this.user.isAuthenticated()) {
+    if (!this.user.isAuthenticated() || (!this.isOperator && !this.userShops.length)) {
       this.loadError = true;
+      this.isReady = true;
       return;
     }
 
-    //
-    // get selected product for admin or manager
-    //
-
-    // case of admin
-    if(forceShops) {
-      params.shopname = forceShops;
-      params.skus = [];
-    }
-    else if (this.isManagerOrLogistic){
-      params.skus = this.skus.slice();
-      params.shopname = [];
-    }else{
-      params.shopname = this.userShops;
-    }
-
-    //
-    // create filter string for attributes
+    params.type = 'all';
     params.attributes = attributesFilters.filter(att => !!options[att]).join(',');
-
-    if(options.lowstock){
+    if (lowstock) {
       params.lowstock = true;
     }
 
-    if(params.attributes?.length>1 || params.lowstock){
-      params.skus = [];
-      params.shopname = [];
-    }
-
-
-    //
-    // get select products for vendor
-    if (this.userShops.length) {
+    if (this.isOperator) {
+      params.shopname = forceShops || [];
+      params.skus = forceShops || params.attributes || lowstock ? [] : this.skus.slice();
+    } else {
       params.shopname = this.userShops;
-    }
-
-    //
-    // Admin and vendors see all product types (item, contract, custom)
-    if (this.user.isAdmin() || this.userShops.length > 0) {
-      params.type = 'all';
     }
 
     //
@@ -237,7 +202,7 @@ export class ProductsPage implements OnInit {
                            .reduce((flatten, array) => flatten.concat(array), []);
     this.skus = [...new Set(skus)] as string[];
 
-    this.loadProducts({});
+    this.loadProducts(this.getCurrentFilterOptions());
   }
 
   private getCurrentFilterOptions(extra: ProductsFilterOptions = {}): ProductsFilterOptions {
@@ -565,6 +530,7 @@ export class ProductsPage implements OnInit {
    * Toggle l'attribut Last Minute de tous les produits sélectionnés
    */
   async bulkLastMinute() {
+    if (!this.isOperator) return;
     const selected = this.getSelectedProducts();
     if (selected.length === 0) return;
 

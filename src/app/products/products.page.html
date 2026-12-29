@@ -28,7 +28,7 @@
         <ion-icon slot="start" name="close-circle"></ion-icon>
         Désactiver ({{getSelectedCount()}})
       </ion-button>
-      <ion-button (click)="bulkLastMinute()" fill="solid" color="secondary" [hidden]="!user.isAdmin()">
+      <ion-button (click)="bulkLastMinute()" fill="solid" color="secondary" [hidden]="!isOperator">
         <ion-icon slot="start" name="flash"></ion-icon>
         Last Minute ⏰
       </ion-button>
@@ -81,7 +81,7 @@
         <ion-label color="primary">Actif</ion-label>
       </ion-chip>
 
-      <ion-chip (click)="onProductFilterChange('home')" [hidden]="!user.isAdmin()">
+      <ion-chip (click)="onProductFilterChange('home')" [hidden]="!isOperator">
         <ion-icon name="checkmark-circle-outline" [hidden]="!filters.home"></ion-icon>
         <ion-label color="primary">pinned</ion-label>
       </ion-chip>
@@ -91,34 +91,33 @@
         <ion-label color="primary">Discount</ion-label>
       </ion-chip>
 
-      <ion-chip (click)="onProductFilterChange('subscription')" [hidden]="!user.isAdmin()">
+      <ion-chip (click)="onProductFilterChange('subscription')" [hidden]="!isOperator">
         <ion-icon name="checkmark-circle-outline" [hidden]="!filters.subscription"></ion-icon>
         <ion-label color="primary">Abo</ion-label>
       </ion-chip>
 
-      <ion-chip (click)="onProductFilterChange('business')" [hidden]="!user.isAdmin()">
+      <ion-chip (click)="onProductFilterChange('business')" [hidden]="!isOperator">
         <ion-icon name="checkmark-circle-outline" [hidden]="!filters.business"></ion-icon>
         <ion-label color="primary">Business</ion-label>
       </ion-chip>
 
-      <ion-chip (click)="onProductFilterChange('lastMinute')" [hidden]="!user.isAdmin()">
+      <ion-chip (click)="onProductFilterChange('lastMinute')" [hidden]="!isOperator">
         <ion-icon name="checkmark-circle-outline" [hidden]="!filters.lastMinute"></ion-icon>
         <ion-label color="primary">Last Minute</ion-label>
       </ion-chip>
-      <ion-chip (click)="onProductFilterChange('boost')" [hidden]="!user.isAdmin()">
+      <ion-chip (click)="onProductFilterChange('boost')" [hidden]="!isOperator">
         <ion-icon name="checkmark-circle-outline" [hidden]="!filters.boost"></ion-icon>
         <ion-label color="primary">Boost</ion-label>
       </ion-chip>
 
-      <ion-chip (click)="onProductFilterChange('lowstock')" [hidden]="!user.isAdmin()">
+      <ion-chip (click)="onProductFilterChange('lowstock')" [hidden]="!isOperator">
         <ion-icon name="checkmark-circle-outline" [hidden]="!filters.lowstock"></ion-icon>
         <ion-label color="primary">Stock</ion-label>
       </ion-chip>
     </div>
   </div>
 
-  <!-- ADMIN -->
-  <ion-item *ngIf="isManagerOrLogistic" class="vendor-filter" lines="none">
+  <ion-item *ngIf="isOperator" class="vendor-filter" lines="none">
     <ion-searchbar
       mode="ios"
       [(ngModel)]="shopSearch"

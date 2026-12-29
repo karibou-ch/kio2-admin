@@ -2,6 +2,7 @@ import { Component, OnInit, OnDestroy, ElementRef, KeyValueDiffers, KeyValueDiff
 import { Product, ProductPortion, Utils, Config, Category, Shop, User, LoaderService, ProductService, ShopService, OrderService, AssistantService } from 'kng2-core';
 import { ToastController, ModalController } from '@ionic/angular';
 import { EngineService } from '../services/engine.service';
+import { isOperator } from '../services/acl';
 import { UploadImagePage } from '../upload-image/upload-image.page';
 import { ActivatedRoute, Router } from '@angular/router';
 import { combineLatest, of } from 'rxjs';
@@ -73,7 +74,7 @@ export class ProductDetailsPage implements OnInit, OnDestroy {
     if (this.sku === 'create') {
       // FIXME, this is a hack to create a copy of the product with default values
       // create a copy  with default values
-      const defaultVendor = this.$route.snapshot.queryParams['vendor'] || this.shops[0];
+      const defaultVendor = this.$route.snapshot.queryParams['vendor'] || (!this.isOperator && this.shops[0]?.urlpath);
       const template = defaultVendor ? this.$product.cacheToList().find(p => p.vendor?.urlpath == defaultVendor) : null;
       const templateCopy = template? {
         categories: template.categories,
@@ -120,7 +121,7 @@ export class ProductDetailsPage implements OnInit, OnDestroy {
     const orders$ = (this.create) ? of([]) : this.$orders.findProductsInPendingOrders([this.sku]);
 
     const product$ = (this.create) ? of(this.product) : this.$product.get(this.sku);
-    const shops$ = (!this.user.isAdmin())? of(this.shops) : this.$shops.query({status:true});
+    const shops$ = this.isOperator ? this.$shops.query({status:true}) : of(this.shops);
 
     // ✅ MIGRATION: ready() → readyWithStore()
     combineLatest([
@@ -130,19 +131,14 @@ export class ProductDetailsPage implements OnInit, OnDestroy {
       shops$
     ]).subscribe(([loader, product, orders, shops]: any) => {
 
-      this.updateVendorsForAdmin(shops);
+      this.shops = (shops || []).slice().sort(this.isOperator ?
+        (a, b) => a.urlpath.localeCompare(b.urlpath) : this.sortByVendor);
 
       this.productInOrders = orders || [];
       //
       // only interrested by active category
       const { categories } = this.$loader.getLatestCoreData();
       this.categories = (categories || []).filter(c => c.type === 'Category' && c.active);
-      //
-      // admin can move a product to all shops
-      if (this.user.isAdmin()) {
-        this.shops = (shops || []).sort((s1, s2) => s1.urlpath.localeCompare(s2.urlpath));
-      }
-
       this.TVAs = this.config.shared.TVA;
       this.timelimits = this.config.shared.product.timelimit||[];
       this.hubs = this.getAvailableHubs();
@@ -404,10 +400,12 @@ export class ProductDetailsPage implements OnInit, OnDestroy {
     this.portion = product.getPortionParts();
 
     //
-    // default vendor
-    if ((this.shops.length > 0 && this.shops.length < 3) &&
-      (typeof this.product.vendor !== 'string')) {
-      this.product.vendor = this.shops[0]._id;
+    // La boutique choisie reste la cible même sans produit modèle en cache.
+    if (this.create && typeof this.product.vendor !== 'string') {
+      const selected = this.$route.snapshot.queryParams['vendor'];
+      const vendor = selected ? this.shops.find(shop => shop.urlpath === selected) :
+        (!this.isOperator || this.shops.length === 1) && this.shops[0];
+      if (vendor) this.product.vendor = vendor._id;
     }
 
     if(this.portion.isWeight){
@@ -510,7 +508,7 @@ export class ProductDetailsPage implements OnInit, OnDestroy {
     const message = {
       1: 'La boutique n\'a pas été sélectionnée',
       2: 'La sous catégorie n\'a pas été sélectionnée',
-      3: 'Le premier vendeur du bundle c\'est tjrs vous: ' + shopowner.name,
+      3: 'Le premier vendeur du bundle c\'est tjrs vous: ' + shopowner?.name,
       4: 'Le prix du bundle doit être égal au prix du produit',
       5: 'Le bundle est incomplet'
     }
@@ -582,6 +580,7 @@ export class ProductDetailsPage implements OnInit, OnDestroy {
   }
 
   doRemove() {
+    if (!this.canRemove) return;
     const password = prompt("Confirmer la suppression avec votre mot de passe");
 
     this.$product.remove(this.product.sku, password).subscribe(() => {
@@ -596,8 +595,13 @@ export class ProductDetailsPage implements OnInit, OnDestroy {
     return !this.product || !!this.product.attributes.available;
   }
 
-  updateVendorsForAdmin(shops: Shop[]) {
-    this.shops = shops.sort(this.sortByVendor);
+  get isOperator() {
+    return isOperator(this.user);
+  }
+
+  get canRemove() {
+    return !this.create && (this.user.isAdmin() ||
+      this.user.shops.some(shop => shop._id && shop._id === this.product?.vendor));
   }
 
 
