@@ -1,7 +1,8 @@
 import { Injectable } from '@angular/core';
 import { User, Order, OrderService, Product, Config, ShopService, Shop, CalendarService } from 'kng2-core';
-import { ReplaySubject, from } from 'rxjs';
+import { ReplaySubject, of } from 'rxjs';
 import { ActivatedRoute } from '@angular/router';
+import { isLogistic, isOperator } from './acl';
 
 
 export interface CRM {
@@ -171,6 +172,14 @@ export class EngineService {
     return this.user;
   }
 
+  get isOperator() {
+    return isOperator(this.user);
+  }
+
+  get isLogistic() {
+    return isLogistic(this.user, this.config?.shared?.hub?.slug);
+  }
+
   setCurrentProduct(product: Product) {
     this.cached[product.sku] = product;
   }
@@ -237,7 +246,7 @@ export class EngineService {
     const options: any = {
 
     };
-    if(this.user.isAdmin() || this.user.hasRole('manager')) {
+    if (this.isOperator) {
       options.status = true;
     }
     console.log('findVendors', options);
@@ -277,12 +286,9 @@ export class EngineService {
     this.shippingWeekOrders = [];
 
 
-    //
-    // FIXME(acl) : un opérateur propriétaire ne reçoit ici que ses commandes vendeur.
-    // Choisir la source selon la vue autorisée : findAllOrders pour les opérations,
-    // findOrdersByShop pour la préparation vendeur, même avec un seul compte.
-    const orders$ = (this.user.shops.length) ?
-        this.$order.findOrdersByShop(null, params) : this.$order.findAllOrders(params);
+    // Une boutique détenue ne restreint pas la vue opérationnelle.
+    const orders$ = this.isLogistic ? this.$order.findAllOrders(params) :
+      this.user.shops.length ? this.$order.findOrdersByShop(null, params) : of<Order[]>([]);
 
     orders$.subscribe(orders => {
 
