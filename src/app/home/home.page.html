@@ -48,7 +48,7 @@
         <div>Commandes</div>
       </ion-col>
 
-      <ion-col [hidden]="!$engine.isOperator && !user.shops.length" (click)="openSubscriptions()">
+      <ion-col [hidden]="!$engine.isOperator && !$engine.isVendor" (click)="openSubscriptions()">
         <ion-icon name="alarm-outline" color="grey-icon"></ion-icon>
         <div>Abonnements</div>
       </ion-col>

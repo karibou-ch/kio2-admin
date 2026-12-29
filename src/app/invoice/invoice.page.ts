@@ -80,6 +80,10 @@ export class InvoicePage implements OnInit {
 
   doLoadInvoices(){
     this.orders = [];
+    if (!this.user.isAdmin()) {
+      this.isReady = true;
+      return;
+    }
     const optionsInvoice = {
       fulfillments: 'fulfilled',
       payment: (this.displayOnlyPaid?'invoice_paid':'invoice'),
@@ -168,6 +172,7 @@ export class InvoicePage implements OnInit {
 
 
   orderInvoiceCapture(order: Order) {
+    if (!this.user.isAdmin()) return;
     this.$order.capture(order).subscribe(
       (ok) => {
         Object.assign(order, ok);
@@ -181,6 +186,7 @@ export class InvoicePage implements OnInit {
   }
 
   orderInvoicePaid(order: Order) {
+    if (!this.user.isAdmin()) return;
     this.$order.updateInvoices([order.oid]).subscribe(
       (ok) => {
         Object.assign(order, ok);

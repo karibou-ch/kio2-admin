@@ -18,7 +18,7 @@ describe('EngineService', () => {
 
   it('charge les opérations même pour un propriétaire de boutique', () => {
     for (const role of ['admin', 'operator', 'geneve::operator', 'logistic', 'geneve::manager', 'geneve::logistic']) {
-      engine.currentUser = new User({ roles: [role], shops: [{ urlpath: 'pain' }] });
+      engine.currentUser = new User({ roles: [role], shops: [{ status: true, urlpath: 'pain' }] });
       engine.findAllOrders();
       expect(orders.findAllOrders).toHaveBeenCalled();
       expect(orders.findOrdersByShop).not.toHaveBeenCalled();
@@ -27,14 +27,14 @@ describe('EngineService', () => {
   });
 
   it('conserve les boutiques du vendeur sans droit opérationnel sur ce marché', () => {
-    engine.currentUser = new User({ roles: ['autre::manager'], shops: [{ urlpath: 'pain' }] });
+    engine.currentUser = new User({ roles: ['autre::manager'], shops: [{ status: true, urlpath: 'pain' }] });
     engine.findAllOrders();
     expect(orders.findOrdersByShop).toHaveBeenCalledWith(null, jasmine.objectContaining({ payment: 'authorized' }));
     expect(orders.findAllOrders).not.toHaveBeenCalled();
   });
 
-  it('ne charge aucune liste privée pour un compte sans rôle ni boutique', () => {
-    engine.currentUser = new User();
+  it('ne charge aucune liste privée pour un compte sans rôle ni boutique active', () => {
+    engine.currentUser = new User({ shops: [{ status: false, urlpath: 'pain' }] });
     engine.findAllOrders();
     expect(orders.findOrdersByShop).not.toHaveBeenCalled();
     expect(orders.findAllOrders).not.toHaveBeenCalled();

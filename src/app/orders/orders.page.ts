@@ -181,18 +181,10 @@ export class OrdersCustomerPage implements OnInit, OnDestroy {
 
     this.$engine.findAllOrders();
 
-    //
-    // update orders state
-    const vendors = this.user.shops.map(shop => shop.urlpath);
-    const isAdmin = this.user.isAdmin();
+    // L’API présente les mêmes lignes au chargement et après écriture.
     this.$order.order$.subscribe(order => {
       const idx = this.orders.findIndex(o => o.oid === order.oid);
       if ( idx > -1) {
-        //
-        // FIXME(acl) : après mise à jour, ce filtre réduit aussi la vue opérateur
-        // à ses boutiques. Conserver les lignes de la réponse dès que l’API
-        // applique le même contexte de lecture qu’au chargement (VENT-O-PRESENT).
-        order.items = order.items.filter(item => isAdmin || (vendors.indexOf(item.vendor) > -1));
         this.orders[idx] = order;
       }
     });
@@ -360,15 +352,13 @@ export class OrdersCustomerPage implements OnInit, OnDestroy {
   }
 
   isOrderCapturable(order: Order) {
-    // admin test should be outside
-    // console.log('isOrderCapturable',order.payment.status,order.fulfillments.status)
-    return (['voided',  'paid', 'partially_refunded', 'manually_refunded', 'invoice'].indexOf(order.payment.status) === -1) &&
+    return this.user.isAdmin() &&
+           (['voided',  'paid', 'partially_refunded', 'manually_refunded', 'invoice'].indexOf(order.payment.status) === -1) &&
            (order.fulfillments.status === 'fulfilled');
   }
 
   isOrderCancelable(order: Order) {
-    // admin test should be outside
-    return (['pending', 'authorized','prepaid'].indexOf(order.payment.status) >-1);
+    return this.user.isAdmin() && (['pending', 'authorized','prepaid'].indexOf(order.payment.status) >-1);
   }
 
   isOrderSelected(order: Order) {
@@ -498,6 +488,7 @@ export class OrdersCustomerPage implements OnInit, OnDestroy {
   }
 
   orderCapture(order: Order) {
+    if (!this.isOrderCapturable(order)) return;
     this.$order.capture(order).subscribe(
       (ok) => {
         Object.assign(order, ok);
@@ -511,6 +502,7 @@ export class OrdersCustomerPage implements OnInit, OnDestroy {
   }
 
   orderCancel(order: Order) {
+    if (!this.isOrderCancelable(order)) return;
     if (confirm('SUPPRIMER LA COMMANDE???')) {
       this.$order.cancelWithReason(order, EnumCancelReason.customer).subscribe(
         (ok) => {
@@ -531,6 +523,7 @@ export class OrdersCustomerPage implements OnInit, OnDestroy {
   }
 
   async doEditOrderNotes(order: Order, sliding?: IonItemSliding) {
+    if (!this.$engine.isLogistic) return;
     if (sliding) {
       sliding.close();
     }
@@ -592,6 +585,7 @@ export class OrdersCustomerPage implements OnInit, OnDestroy {
   }
 
   openMoveOrder(order: Order, sliding?: IonItemSliding) {
+    if (!this.user.isAdmin()) return;
     this.moveOrderOid = order.oid;
     this.moveOrderWhen = order.shipping.when.toYYYYMMDD('-');
     if (sliding) {
@@ -608,6 +602,7 @@ export class OrdersCustomerPage implements OnInit, OnDestroy {
   }
 
   submitMoveOrder(order: Order, sliding?: IonItemSliding) {
+    if (!this.user.isAdmin()) return;
     if (!this.moveOrderWhen) {
       return this.onDone('Choisissez une date');
     }
@@ -640,6 +635,7 @@ export class OrdersCustomerPage implements OnInit, OnDestroy {
   }
 
   orderShippingFees(order) {
+    if (!this.$engine.isOperator) return;
     this.$order.updateShippingPrice(order, order.payment.fees.shipping).subscribe(
       (ok) => {
         this.onDone('Livraison modifiée');
@@ -826,6 +822,7 @@ export class OrdersCustomerPage implements OnInit, OnDestroy {
 
 
   updateBag(order, count) {
+    if (!this.$engine.isLogistic) return;
     this.$order.updateBagsCount(order, count).subscribe(ok => {
           this.onDone('Nombre sac enregistré');
     }, (error) => this.onDone(error.error));

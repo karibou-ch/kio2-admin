@@ -2,7 +2,7 @@ import { Injectable } from '@angular/core';
 import { User, Order, OrderService, Product, Config, ShopService, Shop, CalendarService } from 'kng2-core';
 import { ReplaySubject, of } from 'rxjs';
 import { ActivatedRoute } from '@angular/router';
-import { isLogistic, isOperator } from './acl';
+import { isLogistic, isOperator, isVendor } from './acl';
 
 
 export interface CRM {
@@ -176,6 +176,10 @@ export class EngineService {
     return isOperator(this.user);
   }
 
+  get isVendor() {
+    return isVendor(this.user);
+  }
+
   get isLogistic() {
     return isLogistic(this.user, this.config?.shared?.hub?.slug);
   }
@@ -288,7 +292,7 @@ export class EngineService {
 
     // Une boutique détenue ne restreint pas la vue opérationnelle.
     const orders$ = this.isLogistic ? this.$order.findAllOrders(params) :
-      this.user.shops.length ? this.$order.findOrdersByShop(null, params) : of<Order[]>([]);
+      this.isVendor ? this.$order.findOrdersByShop(null, params) : of<Order[]>([]);
 
     orders$.subscribe(orders => {
 

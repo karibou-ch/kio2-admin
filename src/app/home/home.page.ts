@@ -34,7 +34,7 @@ export class HomePage {
   }
 
   get canViewOrders() {
-    return this.$engine.isLogistic || !!this.user.shops.length;
+    return this.$engine.isLogistic || this.$engine.isVendor;
   }
 
   get canManageProducts() {

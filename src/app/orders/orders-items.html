@@ -56,12 +56,12 @@
         <span [hidden]="!doubleCheck" class="label-error bold">😱 Vérif. importante 🌶️🌶️</span>
         <span [hidden]="doubleCheck">Vérif. du panier</span>
       </ion-button>
-      <ion-button mode="ios"  expand="block"    color="primary" [hidden]="defaultSmall" [hidden]="isPaid(order)" (click)="doValidateAll(order)">
+      <ion-button mode="ios" expand="block" color="primary" *ngIf="!defaultSmall && !isPaid(order) && canPrepareAll(order)" (click)="doValidateAll(order)">
         <ion-icon slot="start" name="checkmark-outline" ></ion-icon>
         Tout valider
       </ion-button>
 
-      <ion-button mode="ios"  expand="block"  expand="block"  color="danger" [hidden]="defaultSmall" [hidden]="!isPaid(order)" one-click debounceTime="2000" (click)="doRefundHUB(order)">
+      <ion-button mode="ios" expand="block" color="danger" *ngIf="user.isAdmin() && !defaultSmall && isPaid(order)" one-click debounceTime="2000" (click)="doRefundHUB(order)">
         Remboursement
       </ion-button>
 
@@ -107,7 +107,7 @@
       </div>
 
     </div>
-    <div class="" slot="end" [hidden]="!isLogistic">
+    <div class="" slot="end" [hidden]="!$engine.isLogistic">
       <button class="item-button issue" fill="outline" slot="end" tabindex="-1"
       [hidden]="isPaid(order)" (click)="doIssue(order, item)">problème</button>
     </div>
@@ -121,7 +121,7 @@
     <ng-container *ngFor="let item of sortedItem(order)">
     <ion-item-sliding #sliding>
       <ion-item-options side="end" >
-        <ion-item-option [hidden]="!user.isAdmin()">
+        <ion-item-option *ngIf="$engine.isOperator">
           <ion-button class="avoid"
                   color="primary" slot="end" tabindex="-1"
                   (click)="doEditItemNote(order, item, sliding)">
@@ -135,7 +135,7 @@
             <ion-icon name="swap-horizontal-outline"></ion-icon>&nbsp;vendor
           </ion-button>
         </ion-item-option>
-        <ion-item-option [hidden]="!isPaid(order)">
+        <ion-item-option *ngIf="user.isAdmin() && isPaid(order)">
             <ion-button class="avoid button-refund"
                     color="danger"  slot="end" tabindex="-1"
                     [disabled]="!item.finalprice"
@@ -168,10 +168,11 @@
             <span class="suffix">fr</span>
             <input type="number" step="0.1" min="0"  class="input-price" tabindex="1"
                    [(ngModel)]="item.finalprice"
+                   [disabled]="isPaid(order) || !canPrepare(item)"
                    (keypress)="doKeypress($event.keyCode,order,item)"
                    (focus)="doSelectAllPrice($event)"/>
           </div>
-          <div class="actions">
+          <div class="actions" *ngIf="canPrepare(item)">
             <button class="item-button validate" fill="outline" slot="end" tabindex="-1"
                     [class.button-validate]="isItemValid(item)" [hidden]="isPaid(order)"
                     (click)="doValidate(order, item,$event)">

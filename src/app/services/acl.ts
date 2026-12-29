@@ -12,3 +12,7 @@ export function isLogistic(user: Actor, hubSlug: string): boolean {
   return isOperator(user) || (user.acl?.logistic ?? user.hasRole('logistic')) ||
     (!!hubSlug && (user.hasRole(`${hubSlug}::logistic`) || user.hasRole(`${hubSlug}::manager`)));
 }
+
+export function isVendor(user: User, slug?: string): boolean {
+  return user.shops.some(shop => shop?.status && shop.urlpath && (!slug || shop.urlpath === slug));
+}
