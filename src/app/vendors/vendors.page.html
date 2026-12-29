@@ -27,7 +27,7 @@
         <ion-label color="primary">Actif</ion-label>
       </ion-chip>
   
-      <ion-button  icon-only (click)="onCreateVendor()">
+      <ion-button *ngIf="userCanCreateShop" icon-only (click)="onCreateVendor()">
         <ion-icon name="add"></ion-icon>
       </ion-button>    
     </ion-item>  

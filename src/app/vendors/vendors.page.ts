@@ -1,7 +1,7 @@
 import { Component, OnInit } from '@angular/core';
 import { Config, User, Shop, ShopService, LoaderService } from 'kng2-core';
 import { Router, ActivatedRoute } from '@angular/router';
-import { isOperator } from '../services/acl';
+import { canCreateShop, isOperator } from '../services/acl';
 import { ToastController } from '@ionic/angular';
 
 @Component({
@@ -52,6 +52,10 @@ export class VendorsPage implements OnInit {
 
   get isOperator() {
     return isOperator(this.user);
+  }
+
+  get userCanCreateShop() {
+    return canCreateShop(this.user, this.config);
   }
 
   ngOnInit() {
