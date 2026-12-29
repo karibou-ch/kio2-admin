@@ -13,7 +13,7 @@
     <ion-icon class="rotating" name="reload-outline" size="large"></ion-icon>
   </div>
 
-  <div [hidden]="!isReady">
+  <div *ngIf="isReady">
 
     <!-- ─── 1. Produit ────────────────────────────────────────────────── -->
     <ion-list lines="full">

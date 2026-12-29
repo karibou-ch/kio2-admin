@@ -1,6 +1,7 @@
 import { EMPTY, of } from 'rxjs';
 import { User } from 'kng2-core';
 import { SubscriptionsPage } from './subscriptions.page';
+import { SubscriptionsCreatePage } from './subscriptions-create.page';
 import { SubscriptionsUpdatePage } from './subscriptions-update.page';
 
 describe('Droits sur les abonnements', () => {
@@ -19,9 +20,25 @@ describe('Droits sur les abonnements', () => {
     expect(alert.create).not.toHaveBeenCalled();
   });
 
+  it('réserve la création avec recherche client à l’admin, même en accès direct', () => {
+    const user = new User({ acl: { operator: true, logistic: true } });
+    const loader = { getLatestCoreData: () => ({ user, config: { shared: {} } }) };
+    const router = { navigate: jasmine.createSpy() };
+    const page = new SubscriptionsCreatePage(null, router as any, null, null, null, null, null, calendar, loader as any);
+    page.ngOnInit();
+    expect(router.navigate).toHaveBeenCalledWith(['/subscriptions']);
+    expect(page.isReady).toBeFalse();
+    Object.assign(page, { selectedUser: {}, selectedAddress: {}, selectedHub: {}, selectedProduct: {} });
+    expect(page.canCreate).toBeFalse();
+    page.ngOnDestroy();
+  });
+
   it('édite le contrat sans charger le compte client ni choisir son paiement', () => {
     const loader = { getLatestCoreData: () => ({ user: new User({ roles: ['operator'] }), config: { shared: {} } }) };
-    const cart = { subscriptionGetOne: () => of(contract), subscriptionUpdate: jasmine.createSpy().and.returnValue(EMPTY) };
+    const cart = {
+      subscriptionGetOne: () => of({ ...contract, paymentAlias: 'invoice', payment: 'invoice' }),
+      subscriptionUpdate: jasmine.createSpy().and.returnValue(EMPTY)
+    };
     const users = { get: jasmine.createSpy().and.returnValue(EMPTY) };
     const route = { snapshot: { paramMap: { get: () => 'sub_1' }, queryParamMap: { get: () => '7' } } };
     const page = new SubscriptionsUpdatePage(route as any, null, cart as any, users as any, null, calendar, loader as any, null);
@@ -31,7 +48,8 @@ describe('Droits sur les abonnements', () => {
     const [id, params] = cart.subscriptionUpdate.calls.mostRecent().args;
     expect(id).toBe('sub_1');
     expect(params.customer).toBe('7');
-    expect(params.payment).toBeUndefined();
+    expect('payment' in params).toBeFalse();
+    expect('paymentAlias' in params).toBeFalse();
     page.ngOnDestroy();
   });
 
