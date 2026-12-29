@@ -29,8 +29,7 @@
         <ion-label color="primary">{{cache.active ? 'En cours' : 'Autres'}}</ion-label>
       </ion-chip>
 
-      <!-- ✅ Toggle contrôles admin -->
-      <ion-chip *ngIf="isAdmin" (click)="cache.showAdminControls=!cache.showAdminControls" class="toggle">
+      <ion-chip *ngIf="isOperator" (click)="cache.showActions=!cache.showActions" class="toggle">
         <ion-icon name="settings-outline" ></ion-icon>
         <ion-label>Actions</ion-label>
       </ion-chip>
@@ -46,6 +45,7 @@
       </div>
       <div class="customer-actions">
         <ion-button
+          *ngIf="isAdmin"
           size="small"
           fill="clear"
           [routerLink]="['/customers', group.customer]">
@@ -71,6 +71,7 @@
               </span>
               <span class="frequency">{{namedDayOfWeek(subscription.dayOfWeek)}} / {{subscription.frequency}}</span>
               <ion-button
+                *ngIf="isOperator"
                 size="small"
                 fill="clear"
                 [routerLink]="[subscription.id]"
@@ -120,8 +121,7 @@
               </ng-template>
             </div>
 
-            <!-- ✅ ADMIN: Contrôles de pause et reset billing -->
-            <div class="admin-controls" [hidden]="subscription.status === 'canceled' || !cache.showAdminControls">
+            <div class="admin-controls" *ngIf="isOperator && cache.showActions && subscription.status !== 'canceled'">
               <!-- Date picker commun -->
               <!-- Boutons d'action -->
               <div class="action-buttons">
@@ -154,8 +154,8 @@
                   Reprendre
                 </ion-button>
 
-                <!-- Reset billing (toujours visible) -->
                 <ion-button
+                  *ngIf="isAdmin"
                   size="small"
                   fill="solid" color="tertiary"
                   (click)="onResetBillingCycleWithDate(subscription)"
@@ -170,7 +170,7 @@
               <!-- ✅ Confirmation requise avant action admin -->
               <div  class="confirm-item">
                 <input for="checkbox-1" type="checkbox"  [(ngModel)]="subscription['_confirmAction']"/>
-                <ion-label id="checkbox-1"><b>Confirmer l'action sur l'abonnement:</b> déplacer le cycle de la prochaine facture (reset), soit mettre en pause (sans changement du cycle). </ion-label>
+                <ion-label id="checkbox-1">Confirmer l’action sur cet abonnement</ion-label>
               </div>
 
             </div>
@@ -179,7 +179,7 @@
         </ion-item>
 
         <!-- ✅ ADMIN: Options de slide pour actions rapides -->
-        <ion-item-options side="start">
+        <ion-item-options side="start" *ngIf="isAdmin">
           <ion-item-option
             color="primary"
             [routerLink]="['/customers', subscription.customer]"
