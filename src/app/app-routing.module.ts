@@ -1,8 +1,31 @@
-import { NgModule } from '@angular/core';
-import { PreloadAllModules, RouterModule, Routes } from '@angular/router';
-import { LoaderResolve, UserResolve } from 'kng2-core';
+import { Injectable, NgModule } from '@angular/core';
+import { ActivatedRouteSnapshot, CanActivate, PreloadAllModules, Router, RouterModule, Routes } from '@angular/router';
+import { LoaderResolve, LoaderService } from 'kng2-core';
+import { map, take } from 'rxjs/operators';
+import { isLogistic, isOperator, isVendor } from './services/acl';
 
-const routes: Routes = [
+@Injectable({ providedIn: 'root' })
+export class BackofficeGuard implements CanActivate {
+  constructor(private loader: LoaderService, private router: Router) {}
+
+  canActivate(route: ActivatedRouteSnapshot) {
+    // Les gardes précèdent les resolvers : charger la même session que
+    // LoaderResolve avant d'instancier la page, y compris sur un lien direct.
+    return this.loader.readyWithStore().pipe(
+      take(1),
+      map(([config, user]) => {
+        if (!user?.isAuthenticated()) return this.router.parseUrl('/login');
+        if (user.isAdmin()) return true;
+        const access = route.data?.['access'];
+        if (access === 'subscriptions' && (isOperator(user) || isVendor(user))) return true;
+        if (access === 'report' && isVendor(user)) return true;
+        return this.router.parseUrl(isLogistic(user, config?.shared?.hub?.slug) ? '/shopper' : '/home');
+      })
+    );
+  }
+}
+
+export const routes: Routes = [
   {
     path: '',
     redirectTo: 'home',
@@ -25,7 +48,7 @@ const routes: Routes = [
   },
   {
     path: 'analytics',
-    resolve: {loader : LoaderResolve },
+    canActivate: [BackofficeGuard],
     loadChildren: () => import('./analytics/analytics.module').then( m => m.AnalyticsPageModule)
   },
   {
@@ -55,27 +78,29 @@ const routes: Routes = [
   },
   {
     path: 'invoices',
-    resolve: {loader : LoaderResolve },
+    canActivate: [BackofficeGuard],
     loadChildren: () => import('./invoice/invoice.module').then( m => m.InvoicePageModule)
   },
   {
     path: 'customers',
-    resolve: {loader : LoaderResolve },
+    canActivate: [BackofficeGuard],
     loadChildren: () => import('./customers/customers.module').then( m => m.CustomersPageModule)
   },
   {
     path: 'coupons',
-    resolve: {loader : LoaderResolve },
+    canActivate: [BackofficeGuard],
     loadChildren: () => import('./coupons/coupons.module').then( m => m.CouponsPageModule)
   },
   {
     path: 'report',
-    resolve: {loader : LoaderResolve },
+    canActivate: [BackofficeGuard],
+    data: { access: 'report' },
     loadChildren: () => import('./report/report.module').then( m => m.ReportPageModule)
   },
   {
     path: 'issues',
-    resolve: {loader : LoaderResolve },
+    canActivate: [BackofficeGuard],
+    data: { access: 'report' },
     loadChildren: () => import('./issues/issues.module').then( m => m.IssuesPageModule)
   },
   {
@@ -85,7 +110,7 @@ const routes: Routes = [
   },
   {
     path: 'hubs',
-    resolve: {loader : LoaderResolve },
+    canActivate: [BackofficeGuard],
     loadChildren: () => import('./hub-details/hub-details.module').then( m => m.HubDetailsPageModule)
   },
   {
@@ -95,11 +120,13 @@ const routes: Routes = [
   },
   {
     path: 'crm',
+    canActivate: [BackofficeGuard],
     loadChildren: () => import('./stats/stats.module').then( m => m.StatsPageModule)
   },
   {
     path: 'subscriptions',
-    resolve: {loader : LoaderResolve },
+    canActivate: [BackofficeGuard],
+    data: { access: 'subscriptions' },
     loadChildren: () => import('./subscriptions/subscriptions.module').then( m => m.SubscriptionsPageModule)
   },
   { path: '**', redirectTo: '/home', pathMatch: 'full' }
