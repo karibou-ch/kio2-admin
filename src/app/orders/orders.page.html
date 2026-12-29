@@ -80,7 +80,7 @@
         <span [hidden]="orders.length<2">, AVG <b>{{orderAvg|number:'1.0-0'}} fr</b></span>
       </h3>
       <ion-note slot="end">
-        <ion-button  size="small" color="medium" fill="outline" (click)="emailVendors()">
+        <ion-button *ngIf="user.isAdmin() || $engine.isVendor" size="small" color="medium" fill="outline" (click)="emailVendors()">
           <ion-icon name="send"></ion-icon>&nbsp;email
         </ion-button>
       </ion-note>
@@ -122,7 +122,7 @@
         <span [hidden]="orders.length<2">, AVG <b>{{orderAvg|number:'1.0-0'}} fr</b></span>
       </h3>
       <ion-note slot="end">
-        <ion-button size="small" color="medium" fill="outline" (click)="emailVendors()">
+        <ion-button *ngIf="user.isAdmin() || $engine.isVendor" size="small" color="medium" fill="outline" (click)="emailVendors()">
           <ion-icon name="send"></ion-icon>&nbsp;email
         </ion-button>
       </ion-note>

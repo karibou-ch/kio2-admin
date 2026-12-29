@@ -66,12 +66,12 @@
     </div>
 
     <ion-row class="center">
-      <ion-col [hidden]="!isAdmin && !user.shops.length" (click)="openReport()">
+      <ion-col [hidden]="!isAdmin && !$engine.isVendor" (click)="openReport()">
         <ion-icon name="reader-outline" color="grey-icon"></ion-icon>
         <div>Rapport</div>
       </ion-col>
 
-      <ion-col [hidden]="!isAdmin && !user.shops.length" (click)="openIssue()">
+      <ion-col [hidden]="!isAdmin && !$engine.isVendor" (click)="openIssue()">
         <ion-icon name="reader-outline" color="grey-icon"></ion-icon>
         <div>Qualité</div>
       </ion-col>

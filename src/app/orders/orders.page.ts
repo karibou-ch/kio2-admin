@@ -209,6 +209,7 @@ export class OrdersCustomerPage implements OnInit, OnDestroy {
   }
 
   async emailVendors() {
+    if (!this.user.isAdmin() && !this.$engine.isVendor) return;
     // inform all shops: 'shops'||false
     // ✅ MIGRATION: Utiliser timezone Hub au lieu de hardcoded UTC
     const hub = this.$engine.currentConfig.shared.hub;

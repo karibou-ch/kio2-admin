@@ -3,6 +3,8 @@ import { Subject, of } from 'rxjs';
 import { EngineService } from '../services/engine.service';
 import { OrdersItemsPage } from './orders-items.page';
 import { OrdersCustomerPage } from './orders.page';
+import { OrdersCollectPage } from './orders-collect.page';
+import { ShopperPage } from '../shopper/shopper.page';
 
 describe('Commandes multi-rôles', () => {
   const engine = new EngineService(null, null, null, null);
@@ -68,5 +70,24 @@ describe('Commandes multi-rôles', () => {
     expect(api.updateItem).not.toHaveBeenCalled();
     modal.doValidate(order, order.items[0]);
     expect(api.updateItem).toHaveBeenCalled();
+  });
+
+  it('ne charge pas la collecte ou les tournées pour un rôle d’un autre marché', () => {
+    engine.currentUser = new User({ roles: ['autre::manager'] });
+    const router = jasmine.createSpyObj('Router', ['navigate']);
+    const hubs = { list: jasmine.createSpy().and.returnValue(of([])) };
+    const collect = new OrdersCollectPage(engine, null, hubs as any, api, null, null, router, null, null);
+    const shopper = new ShopperPage(null, engine, null, api, null, null, router, null, null);
+    collect.ngOnInit();
+    shopper.ngOnInit();
+    expect(hubs.list).not.toHaveBeenCalled();
+    expect(router.navigate).toHaveBeenCalledWith(['/home']);
+  });
+
+  it('ne confère pas les envois vendeur à un opérateur sans boutique active', async () => {
+    page.user = engine.currentUser = new User({ roles: ['operator'] });
+    api.informShopToOrders = jasmine.createSpy();
+    await page.emailVendors();
+    expect(api.informShopToOrders).not.toHaveBeenCalled();
   });
 });
