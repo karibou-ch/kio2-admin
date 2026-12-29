@@ -1,5 +1,5 @@
 import { User } from 'kng2-core';
-import { isLogistic, isOperator } from './acl';
+import { canCreateShop, isLogistic, isOperator } from './acl';
 
 describe('Droits opérationnels', () => {
   it('lit les droits globaux de l’API, y compris un refus explicite', () => {
@@ -13,7 +13,7 @@ describe('Droits opérationnels', () => {
   });
 
   it('conserve la hiérarchie pour les anciennes réponses sans acl', () => {
-    for (const role of ['admin', 'operator', 'geneve::operator']) {
+    for (const role of ['admin', 'operator', 'geneve::operator', '*::operator']) {
       const user = new User({ roles: [role] });
       expect(isOperator(user)).toBeTrue();
       expect(isLogistic(user, 'autre')).toBeTrue();
@@ -33,5 +33,15 @@ describe('Droits opérationnels', () => {
     }
     expect(isLogistic(new User({ roles: ['logistic'] }), 'geneve')).toBeTrue();
     expect(isLogistic(new User({ roles: ['manager'] }), 'geneve')).toBeFalse();
+    expect(isLogistic(new User({ roles: ['*::logistic', '*::manager'] }), 'geneve')).toBeFalse();
+  });
+
+  it('respecte la limite de création des boutiques même pour un opérateur', () => {
+    const config = { shared: { shopsLimit: 0 } } as any;
+    const shops = [{ status: true, urlpath: 'pain' }];
+    expect(canCreateShop(new User({ roles: ['operator'], shops }), config)).toBeFalse();
+    expect(canCreateShop(new User({ roles: ['admin'], shops }), config)).toBeTrue();
+    config.shared.shopsLimit = 1;
+    expect(canCreateShop(new User({ roles: ['operator'], shops }), config)).toBeTrue();
   });
 });
