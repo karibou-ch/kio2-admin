@@ -278,7 +278,9 @@ export class EngineService {
 
 
     //
-    // use right orders source
+    // FIXME(acl) : un opérateur propriétaire ne reçoit ici que ses commandes vendeur.
+    // Choisir la source selon la vue autorisée : findAllOrders pour les opérations,
+    // findOrdersByShop pour la préparation vendeur, même avec un seul compte.
     const orders$ = (this.user.shops.length) ?
         this.$order.findOrdersByShop(null, params) : this.$order.findAllOrders(params);
 

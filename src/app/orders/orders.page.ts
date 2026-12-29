@@ -189,7 +189,9 @@ export class OrdersCustomerPage implements OnInit, OnDestroy {
       const idx = this.orders.findIndex(o => o.oid === order.oid);
       if ( idx > -1) {
         //
-        // FIXME this filter must be made in server side
+        // FIXME(acl) : après mise à jour, ce filtre réduit aussi la vue opérateur
+        // à ses boutiques. Conserver les lignes de la réponse dès que l’API
+        // applique le même contexte de lecture qu’au chargement (VENT-O-PRESENT).
         order.items = order.items.filter(item => isAdmin || (vendors.indexOf(item.vendor) > -1));
         this.orders[idx] = order;
       }
