@@ -345,6 +345,12 @@ export class OrdersItemsPage implements OnInit {
   }
 
   openVendorForm(order: Order, item: OrderItem, sliding?: IonItemSliding) {
+    if (item.bundle) {
+      if (sliding) {
+        sliding.close();
+      }
+      return;
+    }
     this.editVendorKey = this.getVendorFormKey(order, item);
     this.editVendorTarget = item.vendor;
     this.editVendorTitle = item.title;
@@ -363,6 +369,9 @@ export class OrdersItemsPage implements OnInit {
   }
 
   submitVendorForm(order: Order, item: OrderItem, sliding?: IonItemSliding) {
+    if (item.bundle) {
+      return this.doToast('La première ligne d\'un bundle reste chez le vendeur du produit');
+    }
     if (!this.editVendorTarget) {
       return this.doToast('Choisissez un vendeur');
     }

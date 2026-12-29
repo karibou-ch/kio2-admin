@@ -128,7 +128,7 @@
             <ion-icon name="create-outline"></ion-icon>&nbsp;note
           </ion-button>
         </ion-item-option>
-        <ion-item-option [hidden]="isPaid(order) || !user.isAdmin()">
+        <ion-item-option [hidden]="isPaid(order) || !user.isAdmin() || item.bundle">
           <ion-button class="avoid"
                   color="secondary" slot="end" tabindex="-1"
                   (click)="openVendorForm(order, item, sliding)">
