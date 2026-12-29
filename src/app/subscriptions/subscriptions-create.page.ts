@@ -73,6 +73,10 @@ export class SubscriptionsCreatePage implements OnInit, OnDestroy {
   ngOnInit() {
     const { config, user } = this.$loader.getLatestCoreData();
     this.user = user;
+    if (!user.isAdmin()) {
+      this.$router.navigate(['/subscriptions']);
+      return;
+    }
     this.config = config;
 
     this.weekdays = this.$calendar.i18n_weekdays('fr');
@@ -338,7 +342,7 @@ export class SubscriptionsCreatePage implements OnInit, OnDestroy {
   }
 
   get canCreate(): boolean {
-    return !!(this.selectedProduct && this.selectedUser && this.selectedHub && this.selectedAddress);
+    return !!(this.user?.isAdmin() && this.selectedProduct && this.selectedUser && this.selectedHub && this.selectedAddress);
   }
 
   compareHubs(a: any, b: any): boolean {

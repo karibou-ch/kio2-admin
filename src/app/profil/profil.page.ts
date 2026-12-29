@@ -30,7 +30,7 @@ export class ProfilPage implements OnInit {
   KIO2_SERVER: string = ConfigKeyStoreEnum[ConfigKeyStoreEnum.KIO2_SERVER];
 
   constructor(
-    private $engine: EngineService,
+    public $engine: EngineService,
     private $router: Router,
     private toast: ToastController,
     private $user: UserService

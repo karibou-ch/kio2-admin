@@ -158,7 +158,7 @@
     </ion-item>
   </ion-list>
     <!-- BUSINESS -->
-    <ion-list>
+    <ion-list *ngIf="canManageAccount">
       <ion-list-header color="primary">
         Business
       </ion-list-header>
@@ -236,7 +236,7 @@
 
 
   <!-- BUSINESS -->
-  <ion-list [class.discount]="shop.discount.active">
+  <ion-list *ngIf="canManageAccount" [class.discount]="shop.discount.active">
     <ion-list-header color="primary">
         Fidéliser le client en lui offrant un rabais à la quantité
     </ion-list-header>
@@ -268,31 +268,31 @@
     </ion-list-header>
     <ion-item>
       <ion-label>Lundi </ion-label>
-      <ion-checkbox [disabled]="!user.isAdmin()" [(ngModel)]="weekdays[1]"></ion-checkbox>
+      <ion-checkbox [disabled]="!isOperator" [(ngModel)]="weekdays[1]"></ion-checkbox>
     </ion-item>
     <ion-item>
       <ion-label>Mardi </ion-label>
-      <ion-checkbox [disabled]="!user.isAdmin()" [(ngModel)]="weekdays[2]"></ion-checkbox>
+      <ion-checkbox [disabled]="!isOperator" [(ngModel)]="weekdays[2]"></ion-checkbox>
     </ion-item>
     <ion-item>
       <ion-label>Mercredi </ion-label>
-      <ion-checkbox [disabled]="!user.isAdmin()" [(ngModel)]="weekdays[3]"></ion-checkbox>
+      <ion-checkbox [disabled]="!isOperator" [(ngModel)]="weekdays[3]"></ion-checkbox>
     </ion-item>
     <ion-item>
       <ion-label>Jeudi </ion-label>
-      <ion-checkbox [disabled]="!user.isAdmin()" [(ngModel)]="weekdays[4]"></ion-checkbox>
+      <ion-checkbox [disabled]="!isOperator" [(ngModel)]="weekdays[4]"></ion-checkbox>
     </ion-item>
     <ion-item>
       <ion-label>Vendredi </ion-label>
-      <ion-checkbox [disabled]="!user.isAdmin()" [(ngModel)]="weekdays[5]"></ion-checkbox>
+      <ion-checkbox [disabled]="!isOperator" [(ngModel)]="weekdays[5]"></ion-checkbox>
     </ion-item>
     <ion-item>
       <ion-label>Samedi </ion-label>
-      <ion-checkbox [disabled]="!user.isAdmin()" [(ngModel)]="weekdays[6]"></ion-checkbox>
+      <ion-checkbox [disabled]="!isOperator" [(ngModel)]="weekdays[6]"></ion-checkbox>
     </ion-item>
     <ion-item>
       <ion-label>Dimanche</ion-label>
-      <ion-checkbox [disabled]="!user.isAdmin()" [(ngModel)]="weekdays[0]"></ion-checkbox>
+      <ion-checkbox [disabled]="!isOperator" [(ngModel)]="weekdays[0]"></ion-checkbox>
     </ion-item>
   </ion-list>
 

@@ -1,7 +1,7 @@
 import { Component, OnInit } from '@angular/core';
 import { Config, User, Shop, ShopService, LoaderService } from 'kng2-core';
 import { Router, ActivatedRoute } from '@angular/router';
-import { EngineService } from '../services/engine.service';
+import { canCreateShop, isOperator } from '../services/acl';
 import { ToastController } from '@ionic/angular';
 
 @Component({
@@ -50,6 +50,14 @@ export class VendorsPage implements OnInit {
     this.hubs = [];
   }
 
+  get isOperator() {
+    return isOperator(this.user);
+  }
+
+  get userCanCreateShop() {
+    return canCreateShop(this.user, this.config);
+  }
+
   ngOnInit() {
     const { config, user } = this.$loader.getLatestCoreData();
     this.user = user;
@@ -71,7 +79,7 @@ export class VendorsPage implements OnInit {
 
     //
     // all available shops
-    if (this.user.isAdmin()) {
+    if (this.isOperator) {
       const { shops } = this.$loader.getLatestCoreData();
       this.cache.shops = (shops || []).sort(this.sortByVendor);
       if (!this.cache.shops.length) {
@@ -82,6 +90,7 @@ export class VendorsPage implements OnInit {
     }
 
     this.shops = this.cache.shops;
+    this.isReady = true;
 
     this.$shop.shop$.subscribe(
       shop => {

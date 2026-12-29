@@ -158,12 +158,12 @@
         </ion-item>
 
 
-        <ion-item  [hidden]="!user.isAdmin()">
+        <ion-item  [hidden]="!isOperator">
           <ion-label>Disponible en abonement</ion-label>
           <ion-toggle  color="primary" slot="end" ngDefaultControl [(ngModel)]="product.attributes.subscription"></ion-toggle>
         </ion-item>
 
-        <ion-item  [hidden]="!user.isAdmin()">
+        <ion-item  [hidden]="!isOperator">
           <ion-label>Disponible en last-minute</ion-label>
           <ion-toggle  color="primary" slot="end" ngDefaultControl [(ngModel)]="product.attributes.lastMinute"></ion-toggle>
         </ion-item>
@@ -186,7 +186,7 @@
           <ion-toggle  color="primary" slot="end" ngDefaultControl [(ngModel)]="product.attributes.boost"></ion-toggle>
         </ion-item>
 
-        <ion-item [hidden]="!user.isAdmin()">
+        <ion-item [hidden]="!isOperator">
           <ion-label>Spécifique Entreprise</ion-label>
           <ion-toggle  color="primary" slot="end" ngDefaultControl  [(ngModel)]="product.attributes.business"></ion-toggle>
         </ion-item>
@@ -203,7 +203,7 @@
           <ion-toggle  color="primary" slot="end" ngDefaultControl [(ngModel)]="product.attributes.customized"></ion-toggle>
         </ion-item>
 
-        <ion-item class="">
+        <ion-item [hidden]="!user.isAdmin()">
           <ion-label>
             Épingler en haut de page!
             <div class="info">Choisir uniquement les best-of</div>
@@ -227,7 +227,7 @@
 
 
         <!-- Timelimit -->
-        <ion-item [hidden]="!user.isAdmin()">
+        <ion-item [hidden]="!isOperator">
             <ion-label>
               Temps préparation: <b class="red" [hidden]="!product.attributes.timelimit">{{product.attributes.timelimit}}h</b>
               <div class="info">Certains produits ont besoin de plus de temps pour être préparés: <br>
@@ -409,7 +409,7 @@
     </ion-list>
 
     <!-- BUNDLE -->
-    <ion-list [hidden]="!product.attributes.bundle" class="separator">
+    <ion-list [hidden]="!product.attributes.bundle || !user.isAdmin()" class="separator">
       <ion-list-header color="danger" >
         Détailler le bundle
       </ion-list-header>
@@ -538,7 +538,7 @@
         <ion-label color="primary">
           Vendeur
         </ion-label>
-        <ion-select ngDefaultControl [(ngModel)]="product.vendor" interface="action-sheet">
+        <ion-select ngDefaultControl [(ngModel)]="product.vendor" [disabled]="!create && !user.isAdmin()" interface="action-sheet">
           <ion-select-option *ngFor="let shop of shops"  [value]="shop._id">{{shop.name}}</ion-select-option>
         </ion-select>
       </ion-item>
@@ -579,7 +579,7 @@
     </ion-list>
     <ion-list>
       <ion-item>
-          <ion-button [hidden]="create" expand="block" fill="outline"  color="danger" (click)="doRemove()">
+          <ion-button [hidden]="!canRemove" expand="block" fill="outline"  color="danger" (click)="doRemove()">
             SUPPRIMER
           </ion-button>
           <!-- <ion-button expand="block" size="large" color="primary" (click)="doSave()">Enregistrer</ion-button> -->

@@ -3,6 +3,7 @@ import { ToastController, AlertController, ModalController, PopoverController, I
 
 import { Order, EnumFulfillments, OrderService, OrderItem, audioMimeType, ProductService, User, EnumOrderIssue, Shop, ShopService } from 'kng2-core';
 import { EngineService } from 'src/app/services/engine.service';
+import { isVendor } from '../services/acl';
 import { Router } from '@angular/router';
 import { CustomerMessage } from '../customer-message/customer-message.page';
 import { OrderNotes, OrderNoteField, OrderNotesResult } from '../order-notes/order-notes.page';
@@ -91,8 +92,12 @@ export class OrdersItemsPage implements OnInit {
     return OrdersItemsPage.mapItem;
   }
 
-  get isLogistic() {
-    return this.user.isAdmin() || this.user.hasRole('logistic');
+  canPrepare(item: OrderItem) {
+    return this.$engine.isOperator || (!!item.vendor && isVendor(this.user, item.vendor));
+  }
+
+  canPrepareAll(order: Order) {
+    return order.items.length > 0 && order.items.every(item => this.canPrepare(item));
   }
 
   ngOnInit() {
@@ -129,23 +134,7 @@ export class OrdersItemsPage implements OnInit {
       //loadtype(this.orders[0].items);
 
 
-      // for logistic team
-      if(this.user.hasRole('logistic')){
-        this.doubleCheck = this.orders[0].customer.latestErrors>0;
-      }
-      // for vendors team
-      else{
-        // this.doubleCheck = this.orders[0].customer.latestErrors == 0 && this.orders[0].customer.rating < 3.0;
-        this.doubleCheck = this.orders[0].customer.latestErrors>0;
-
-      }
-    }
-
-    //
-    // set vendor when not admin (filter after save)
-    // FIXME only one shop will be considered
-    if (!this.vendor && !this.user.isAdmin()) {
-      this.vendor = this.user.shops.map(shop => shop.urlpath)[0];
+      this.doubleCheck = this.orders[0].customer.latestErrors > 0;
     }
 
     //
@@ -204,6 +193,7 @@ export class OrdersItemsPage implements OnInit {
   }
 
   doRefundHUB(order: Order) {
+    if (!this.user.isAdmin()) return;
     const max = order.getSubTotal();
     this.$alert.create({
       header: 'Rembousement à la charge du HUB',
@@ -235,6 +225,7 @@ export class OrdersItemsPage implements OnInit {
   }
 
   doRefund(order: Order, item: OrderItem) {
+    if (!this.user.isAdmin()) return;
     this.$alert.create({
       header: 'Rembousement partiel',
       subHeader: item.quantity + 'x ' + item.title + ' ' + item.finalprice + ' fr',
@@ -269,55 +260,26 @@ export class OrdersItemsPage implements OnInit {
   }
 
   doValidateAll(order) {
+    if (!this.canPrepareAll(order) || this.isPaid(order)) return;
     const items = JSON.parse(JSON.stringify(order.items.
-                  filter(item => item.fulfillment.status !== 'failure')));
+                  filter(item => (!this.vendor || this.vendor === item.vendor) && item.fulfillment.status !== 'failure')));
+    if (!items.length) return;
 
     this.$order.updateItem(order, items, EnumFulfillments.fulfilled)
       .subscribe(ok => {
-        const vendor = items[0].vendor; /** items MUST BE for the same vendor */
-
-        const len = 18;
         this.doToast('Articles du sac ' + order.rank);
         Object.assign(order, ok);
-
-        //
-        // when not admin, we should remove other vendor items
-        // FIXME this items filter should be on server for NON admin user
-        if (!this.user.isAdmin()) {
-          order.items = order.items.filter(i => i.vendor === vendor);
-        }
-
-        // FIXME this items filter should be on server for NON admin user
-        // For Admin we should ALWAYS constraint to the vendor
-        if (this.vendor) {
-          order.items = order.items.filter(i => i.vendor === this.vendor);
-        }
-
         this.computeDeltaPrice(order);
       }, error => this.doToast(error.error, error));
   }
 
   doValidate(order, item,$event?) {
+    if (!this.canPrepare(item) || this.isPaid(order)) return;
     const copy = JSON.parse(JSON.stringify(item));
     this.$order.updateItem(order, [copy], EnumFulfillments.fulfilled)
       .subscribe(ok => {
         const len = 18;
-        const vendor = copy.vendor;
         this.syncUpdatedItem(order, item, ok);
-
-        //
-        // when not admin, we should remove other vendor items
-        // FIXME this items filter should be on server for NON admin user
-        if (!this.user.isAdmin()) {
-          order.items = order.items.filter(i => i.vendor === vendor);
-        }
-
-        // // FIXME this items filter should be on server for NON admin user
-        // // For Admin we should ALWAYS constraint to the vendor
-        // // vendor is set on collect page
-        if (this.vendor) {
-          order.items = order.items.filter(i => i.vendor === this.vendor);
-        }
         this.computeDeltaPrice(order);
         const title = item.title.substring(0, len) + (item.title.length > len ? '...' : '');
         this.doToast(title + ' dans sac ' + order.rank);
@@ -345,7 +307,7 @@ export class OrdersItemsPage implements OnInit {
   }
 
   openVendorForm(order: Order, item: OrderItem, sliding?: IonItemSliding) {
-    if (item.bundle) {
+    if (!this.user.isAdmin() || item.bundle) {
       if (sliding) {
         sliding.close();
       }
@@ -369,6 +331,7 @@ export class OrdersItemsPage implements OnInit {
   }
 
   submitVendorForm(order: Order, item: OrderItem, sliding?: IonItemSliding) {
+    if (!this.user.isAdmin()) return;
     if (item.bundle) {
       return this.doToast('La première ligne d\'un bundle reste chez le vendeur du produit');
     }
@@ -386,13 +349,6 @@ export class OrdersItemsPage implements OnInit {
       ok => {
         this.isUpdatingVendor = false;
         Object.assign(order, ok);
-
-        if (!this.user.isAdmin()) {
-          order.items = order.items.filter(i => i.vendor === item.vendor);
-        }
-        if (this.vendor) {
-          order.items = order.items.filter(i => i.vendor === this.vendor);
-        }
 
         this.computeDeltaPrice(order);
         this.cancelVendorForm(sliding);
@@ -449,30 +405,17 @@ export class OrdersItemsPage implements OnInit {
   }
 
   doCancel(order, item) {
+    if (!this.canPrepare(item) || this.isPaid(order)) return;
     this.$order.updateItem(order, [item], EnumFulfillments.failure)
       .subscribe(ok => {
         this.doToast('Annulation enregistrée');
         this.syncUpdatedItem(order, item, ok);
-
-
-        //
-        // when not admin, we should remove other vendor items
-        // FIXME this items filter should be on server for NON admin user
-        if (!this.user.isAdmin()) {
-          order.items = order.items.filter(i => i.vendor === item.vendor);
-        }
-
-        // For Admin we should ALWAYS constraint to the vendor
-        // vendor is set on collect page
-        if (this.vendor) {
-          order.items = order.items.filter(i => i.vendor === this.vendor);
-        }
-
         this.computeDeltaPrice(order);
       }, error => this.doToast(error.error, error));
   }
 
   async doEditItemNote(order: Order, item: OrderItem, sliding?: IonItemSliding) {
+    if (!this.$engine.isOperator) return;
     if (sliding) {
       sliding.close();
     }
@@ -487,6 +430,7 @@ export class OrdersItemsPage implements OnInit {
   }
 
   doIssue(order, item, issue = EnumOrderIssue.issue_missing_product_danger) {
+   if (!this.$engine.isLogistic) return;
    this.openOrderNotes(order, ['fulfillment.note'], item).then(data => {
     if (!data || !data.fulfillmentNote) {
       return;
@@ -495,27 +439,13 @@ export class OrdersItemsPage implements OnInit {
    .subscribe(ok => {
       this.doToast('Erreur enregistrée');
       this.syncUpdatedItem(order, item, ok);
-
-
-      //
-      // when not admin, we should remove other vendor items
-      // FIXME this items filter should be on server for NON admin user
-      if (!this.user.isAdmin()) {
-        order.items = order.items.filter(i => i.vendor === item.vendor);
-      }
-
-      // For Admin we should ALWAYS constraint to the vendor
-      // vendor is set on collect page
-      if (this.vendor) {
-        order.items = order.items.filter(i => i.vendor === this.vendor);
-      }
-
       this.computeDeltaPrice(order);
     }, error => this.doToast(error.error, error));
    });
   }
 
   doOpenProduct(item: OrderItem) {
+    if (!this.canPrepare(item)) return;
     this.$router.navigate(['/product', item.sku],{ queryParams: { option: 'zindex' } });
   }
 
@@ -618,6 +548,8 @@ export class OrdersItemsPage implements OnInit {
   // First sorted by vendors, then sorted by Cat
   sortedItem(order: Order) {
     const items = (order&&order.items||[]).filter(item => {
+      // La collecte choisit explicitement une boutique sans modifier la commande en cache.
+      if (this.vendor && this.vendor !== item.vendor) return false;
       if(!this.filterItem || this.filterItem.length<3){
         return true;
       }

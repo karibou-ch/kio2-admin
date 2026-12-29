@@ -7,6 +7,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { ToastController } from '@ionic/angular';
 import { Subject } from 'rxjs';
 import { debounceTime, distinctUntilChanged, takeUntil } from 'rxjs/operators';
+import { isOperator } from '../services/acl';
 
 interface EditLine {
   sku: string;
@@ -34,6 +35,7 @@ export class SubscriptionsUpdatePage implements OnInit, OnDestroy {
   isRefreshing = false;
   loadError = '';
   config: Config;
+  private user: User;
   contract: CartSubscription;
   client: User | null = null;
   lines: EditLine[] = [];
@@ -78,7 +80,12 @@ export class SubscriptionsUpdatePage implements OnInit, OnDestroy {
   ) {}
 
   ngOnInit() {
-    const { config } = this.$loader.getLatestCoreData();
+    const { config, user } = this.$loader.getLatestCoreData();
+    this.user = user;
+    if (!isOperator(user)) {
+      this.onCancel();
+      return;
+    }
     this.config = config;
     this.weekdays = this.$calendar.i18n_weekdays('fr');
     this.hubs = (config.shared.hubs || []).slice();
@@ -148,7 +155,7 @@ export class SubscriptionsUpdatePage implements OnInit, OnDestroy {
   }
 
   get canSave(): boolean {
-    return !!(this.contract && this.selectedAddress && this.form.deliveryPrice != null && this.form.deliveryPrice >= 0);
+    return !!(this.contract && isOperator(this.user) && this.selectedAddress && this.form.deliveryPrice != null && this.form.deliveryPrice >= 0);
   }
 
   lineChange(line: EditLine): string {
@@ -426,7 +433,9 @@ export class SubscriptionsUpdatePage implements OnInit, OnDestroy {
       geo: shipping.geo || { lat: shipping.lat, lng: shipping.lng }
     };
     this.addresses = [this.selectedAddress];
-    this.loadClient(contract.customer);
+    if (this.user.isAdmin()) {
+      this.loadClient(contract.customer);
+    }
     this.loadCatalogPrices();
     this.isReady = true;
   }

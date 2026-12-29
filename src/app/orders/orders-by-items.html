@@ -49,7 +49,8 @@
           <div class="price {{customer.item.fulfillment.status}}" >
             <span class="suffix">fr</span>
             <input type="number" step="0.1" min="0"  class="input-price" 
-                   [(ngModel)]="customer.item.finalprice"   
+                   [(ngModel)]="customer.item.finalprice"
+                   [disabled]="isPaid(customer) || !canPrepare(customer.item)"
                    (keypress)="doKeypress($event.keyCode,customer,customer.item)"
                    (focus)="doSelectAllPrice($event)"/>
           </div>
@@ -62,12 +63,12 @@
 
             <!-- VALIDATE//UNVALIDATE -->
             <button class="item-button validate"  fill="outline" slot="end" 
-                    [class.button-validate]="isItemValid(customer.item)" [hidden]="isPaid(customer)"
+                    [class.button-validate]="isItemValid(customer.item)" [hidden]="isPaid(customer) || !canPrepare(customer.item)"
                     (click)="doValidate(customer, customer.item)">
               <ion-icon name="checkmark-outline" ></ion-icon>
             </button>
             <button class="item-button avoid"  fill="outline" slot="end" 
-                    [class.button-cancel]="isItemCancel(customer.item)" [hidden]="isPaid(customer)"
+                    [class.button-cancel]="isItemCancel(customer.item)" [hidden]="isPaid(customer) || !canPrepare(customer.item)"
                     (click)="doCancel(customer,customer.item)">
               <ion-icon name="close-outline" ></ion-icon>
           </button>            

@@ -2,6 +2,7 @@ import { Component, OnInit } from '@angular/core';
 import { Config, User, CartSubscription, CartService, CalendarService, LoaderService } from 'kng2-core';
 import { Router, ActivatedRoute } from '@angular/router';
 import { EngineService } from '../services/engine.service';
+import { isOperator } from '../services/acl';
 import { ToastController, AlertController } from '@ionic/angular';
 
 @Component({
@@ -31,7 +32,7 @@ export class SubscriptionsPage implements OnInit {
 
   cache: {
     active: boolean;
-    showAdminControls: boolean;
+    showActions: boolean;
     search: string;
     subscriptions: CartSubscription[];
     currentGroups: { customer: string; items: CartSubscription[] }[];
@@ -53,7 +54,7 @@ export class SubscriptionsPage implements OnInit {
   ) {
     this.cache = {
       active: true,
-      showAdminControls: false,
+      showActions: false,
       search: '',
       subscriptions: [],
       currentGroups: [],
@@ -74,6 +75,10 @@ export class SubscriptionsPage implements OnInit {
 
   get isAdmin() {
     return this.user.isAdmin();
+  }
+
+  get isOperator() {
+    return isOperator(this.user);
   }
 
   private groupByCustomer(subscriptions: CartSubscription[]) {
@@ -382,6 +387,7 @@ export class SubscriptionsPage implements OnInit {
    * Affiche une confirmation et met en pause la souscription
    */
   async onPause(subscription: CartSubscription) {
+    if (!this.isOperator) return;
     const pauseDate = subscription['_pauseUntil'] || this.pauseUntil;
     const formattedDate = pauseDate.toLocaleDateString('fr-CH', { weekday: 'short', day: 'numeric', month: 'short' });
 
@@ -433,6 +439,7 @@ export class SubscriptionsPage implements OnInit {
    * Affiche une confirmation et reprend la souscription (supprime la pause)
    */
   async onResume(subscription: CartSubscription) {
+    if (!this.isOperator) return;
     const alert = await this.alertController.create({
       header: 'Reprendre l\'abonnement',
       message: `Reprendre l'abonnement de <strong>${subscription.shipping?.name || subscription.customer}</strong> ?`,
@@ -510,6 +517,7 @@ export class SubscriptionsPage implements OnInit {
    * Utilisé par le bouton "Reset cycle" dans les contrôles admin
    */
   async onResetBillingCycleWithDate(subscription: CartSubscription) {
+    if (!this.isAdmin) return;
     const selectedDate = subscription['_pauseUntil'] || this.pauseUntil;
     const formattedDate = selectedDate.toLocaleDateString('fr-CH', { weekday: 'short', day: 'numeric', month: 'short' });
 
@@ -542,6 +550,7 @@ export class SubscriptionsPage implements OnInit {
    * Permet de choisir entre 'maintenant' ou une date future
    */
   async onResetBillingCycle(subscription: CartSubscription) {
+    if (!this.isAdmin) return;
     const alert = await this.alertController.create({
       header: 'Réinitialiser le cycle',
       message: `<p>Réinitialiser le cycle de facturation pour <strong>${subscription.shipping?.name || subscription.customer}</strong> ?</p>

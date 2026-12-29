@@ -31,7 +31,7 @@ export class ShopperPage implements OnInit {
   planning = [];
   reorder = false;
 
-  hubs: any[];
+  hubs: any[] = [];
   hubsRank: any;
   currentHub: any;
   currentShopper: string;
@@ -62,6 +62,10 @@ export class ShopperPage implements OnInit {
   }
 
   ngOnInit() {
+    if (!this.$engine.isLogistic) {
+      this.$router.navigate(['/home']);
+      return;
+    }
     this.user = this.$engine.currentUser;
     this.currentShopper = this.user.email.address;
     this.config = this.$engine.currentConfig;

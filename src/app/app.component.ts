@@ -142,15 +142,8 @@ export class Kio2Admin implements OnDestroy {
     this.startSessionCheck();
 
     setTimeout(() => this.isLoading = false, 6000);
-    //
-    // navigation is running
-    if(this.$router.url === '/') {
-      return;
-    }
-
-    //
-    // if admin||logistic => shopper
-    if (user.hasRole('logistic')) {
+    // Conserver les liens directs et le choix de vue des opérateurs.
+    if (this.$engine.isLogistic && !this.$engine.isOperator && ['/login', '/home'].includes(this.$router.url)) {
       this.$router.navigateByUrl('/shopper');
       return;
     }

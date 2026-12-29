@@ -1,6 +1,7 @@
 import { Component } from '@angular/core';
 import { Router } from '@angular/router';
 import { EngineService } from '../services/engine.service';
+import { canCreateShop } from '../services/acl';
 import { User, Config, Shop } from 'kng2-core';
 
 import pkg from '../../../package.json';
@@ -17,27 +18,30 @@ export class HomePage {
   user: User;
   config: Config;
 
-  isAdminOrLogistic: boolean;
-  isAdminOrVendor: boolean;
-  isAdmin: boolean;
-
   constructor(
-    private $engine: EngineService,
+    public $engine: EngineService,
     private $router: Router
   ) {
     this.user = this.$engine.currentUser;
     this.config = this.$engine.currentConfig;
 
     this.siteName = (this.config.shared.hub && this.config.shared.hub.slug) ? (this.config.shared.hub.siteName.fr ) : 'K';
+  }
 
+  get isAdmin() {
+    return this.user.isAdmin();
+  }
 
-    this.isAdmin = this.user.isAdmin();
-    this.isAdminOrVendor = (!!this.user.shops.length) || this.user.isAdmin() || this.user.hasRole('operator');
-    this.isAdminOrLogistic = this.user.hasRole('logistic') || this.user.isAdmin();
+  get canViewOrders() {
+    return this.$engine.isLogistic || this.$engine.isVendor;
+  }
+
+  get canManageProducts() {
+    return this.$engine.isOperator || !!this.user.shops.length;
   }
 
   get userCanCreateShop(): boolean {
-    return this.user.isAdmin() || this.user.hasRole('operator')|| !this.user.shops.length;
+    return canCreateShop(this.user, this.config);
   }
 
 

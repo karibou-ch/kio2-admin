@@ -76,6 +76,10 @@ export class OrderCreatePage implements OnInit, OnDestroy {
 
   ngOnInit() {
     const { config, user } = this.$loader.getLatestCoreData();
+    if (!user.isAdmin()) {
+      this.$router.navigate(['/orders']);
+      return;
+    }
     this.user = user;
     this.config = config;
 
@@ -173,6 +177,7 @@ export class OrderCreatePage implements OnInit, OnDestroy {
 
   get canCreate(): boolean {
     return !!(
+      this.user?.isAdmin() &&
       this.selectedUser &&
       this.selectedHub &&
       this.selectedAddress &&

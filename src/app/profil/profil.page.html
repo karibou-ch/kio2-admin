@@ -35,7 +35,8 @@
       <ion-label position="fixed" class="ion-text-wrap" color="primary">Rôle</ion-label>
       <ul>
         <li color="secondary">Utilisateur</li>    
-        <li [hidden]="!user.hasRole('logistic')" color="secondary">Logistic</li>      
+        <li [hidden]="!$engine.isLogistic" color="secondary">Logistique</li>
+        <li [hidden]="!$engine.isOperator" color="secondary">Opérateur</li>
         <li [hidden]="!user.isAdmin()" color="secondary">Admin</li>
         <li [hidden]="!defaultShop" color="secondary">Vendor</li>
       </ul>

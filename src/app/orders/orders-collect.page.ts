@@ -62,7 +62,9 @@ export class OrdersCollectPage  implements OnInit, OnDestroy {
     this.hubs = (this.config.shared.hubs || []).slice();
     this.orders = [];
     this.hubsVendors = {};
+  }
 
+  private initHubsAndOrders() {
     //
     // Manage HUB selections
     // back compatibility with K.v2
@@ -135,6 +137,11 @@ export class OrdersCollectPage  implements OnInit, OnDestroy {
   }
 
   ngOnInit() {
+    if (!this.$engine.isLogistic) {
+      this.$router.navigate(['/home']);
+      return;
+    }
+    this.initHubsAndOrders();
     this.initDate();
     this.format = this.$engine.defaultFormat;
     this.pickerShippingDate = this.$engine.currentShippingDate;

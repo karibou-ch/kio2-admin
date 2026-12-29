@@ -1,24 +1,31 @@
-import { async, ComponentFixture, TestBed } from '@angular/core/testing';
-import { IonicModule } from '@ionic/angular';
-
+import { User } from 'kng2-core';
+import { of } from 'rxjs';
+import { EngineService } from '../services/engine.service';
 import { ProductsPage } from './products.page';
 
-describe('ProductsPage', () => {
-  let component: ProductsPage;
-  let fixture: ComponentFixture<ProductsPage>;
+describe('Catalogue vendeur et opérateur', () => {
+  const select = jasmine.createSpy().and.returnValue(of([]));
 
-  beforeEach(async(() => {
-    TestBed.configureTestingModule({
-      declarations: [ ProductsPage ],
-      imports: [IonicModule.forRoot()]
-    }).compileComponents();
+  function catalog(roles: string[]) {
+    const engine = new EngineService(null, null, null, null);
+    engine.currentUser = new User({ id: 5, roles, shops: [{ urlpath: 'pain', status: true }] });
+    spyOn(engine, 'findVendors');
+    return new ProductsPage(null, engine, { select } as any, null, null);
+  }
 
-    fixture = TestBed.createComponent(ProductsPage);
-    component = fixture.componentInstance;
-    fixture.detectChanges();
-  }));
+  it('ne remplace ni la liste opérationnelle ni le vendeur choisi par la boutique détenue', () => {
+    const page = catalog(['geneve::operator']);
+    page.skus = ['123'];
+    page.loadProducts({});
+    expect(select.calls.mostRecent().args[0]).toEqual(jasmine.objectContaining({ shopname: [], skus: ['123'], type: 'all' }));
+    page.onSelectDefaultShop({ detail: { value: 'lait' } });
+    page.onProductFilterChange('subscription');
+    expect(select.calls.mostRecent().args[0]).toEqual(jasmine.objectContaining({ shopname: ['lait'], attributes: 'subscription' }));
+  });
 
-  it('should create', () => {
-    expect(component).toBeTruthy();
+  it('ne confère aucun droit catalogue supplémentaire au logisticien vendeur', () => {
+    const page = catalog(['logistic']);
+    page.loadProducts({ forceShops: ['lait'], discount: true });
+    expect(select.calls.mostRecent().args[0].shopname).toEqual(['pain']);
   });
 });

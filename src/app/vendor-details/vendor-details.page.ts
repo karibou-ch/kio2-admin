@@ -2,7 +2,7 @@ import { Component, OnInit, OnChanges } from '@angular/core';
 import { User, Shop, Category, ShopService, Config, LoaderService } from 'kng2-core';
 import { ToastController, ModalController, AlertController } from '@ionic/angular';
 import { UploadImagePage } from '../upload-image/upload-image.page';
-import { EngineService } from '../services/engine.service';
+import { isOperator } from '../services/acl';
 import { ActivatedRoute, Router } from '@angular/router';
 import { KngUtils } from '../services/kng-utils';
 
@@ -84,6 +84,15 @@ export class VendorDetailsPage implements OnChanges {
         color: 'danger'
       }).then(alert => alert.present());
     });
+  }
+
+  get isOperator() {
+    return isOperator(this.user);
+  }
+
+  get canManageAccount() {
+    return this.user.isAdmin() || this.isCreate ||
+      this.user.shops.some(shop => shop.urlpath === this.shop.urlpath);
   }
 
   ngOnChanges(input) {
@@ -194,10 +203,10 @@ export class VendorDetailsPage implements OnChanges {
 
     //
     // TVA
-    if (!this.shop.account.tva) {
-      this.shop.account.tva = {};
+    if (this.canManageAccount) {
+      this.shop.account.tva = this.shop.account.tva || {};
+      this.tvaId = this.shop.account.tva.number || '';
     }
-    this.tvaId = this.shop.account.tva.number || '';
     //
     // model for weekdays
     (this.shop.available.weekdays || []).map(day => this.weekdays[day] = true);
@@ -343,6 +352,7 @@ export class VendorDetailsPage implements OnChanges {
   }
 
   doDelete() {
+    if (!this.user.isAdmin()) return;
     const confirm = window.prompt('LA SUPPRESSION EST DEFINITIVE! CONFIRMER AVEC VOTRE MOT-DE-PASSE');
     if (!confirm) {
       return;
@@ -373,7 +383,7 @@ export class VendorDetailsPage implements OnChanges {
   }
 
   doSave():any {
-
+    if (!this.isOperator && !this.canManageAccount) return;
 
     //
     // sync catalog
@@ -395,10 +405,9 @@ export class VendorDetailsPage implements OnChanges {
 
     //
     // sync TVA
-    if (!this.shop.account.tva) {
-      this.shop.account.tva = {};
+    if (this.canManageAccount) {
+      this.shop.account.tva.number = this.tvaId;
     }
-    this.shop.account.tva.number = this.tvaId;
 
     //
     // sync weekdays

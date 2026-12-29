@@ -27,18 +27,18 @@
         <ion-label color="primary">Actif</ion-label>
       </ion-chip>
   
-      <ion-button  icon-only (click)="onCreateVendor()">
+      <ion-button *ngIf="userCanCreateShop" icon-only (click)="onCreateVendor()">
         <ion-icon name="add"></ion-icon>
       </ion-button>    
     </ion-item>  
   
     <!-- HUBS -->
-    <ion-item class="hub" lines="none" [hidden]="!hubs.length">
+    <ion-item class="hub" lines="none" *ngIf="isOperator && hubs.length">
       <ion-chip class="hub" slot="start"  *ngFor="let hub of hubs" (click)="setCurrentHub(hub)">
         <ion-icon color="primary" name="checkmark-circle-outline" [hidden]="!hub.selected"></ion-icon>
         <ion-label color="primary">{{hub.name}}</ion-label>
       </ion-chip>
-      <ion-chip class="hub" slot="start"  (click)="setCurrentHub({})" [hidden]="!user.isAdmin()">
+      <ion-chip class="hub" slot="start"  (click)="setCurrentHub({})">
         <ion-icon color="primary" name="checkmark-circle-outline" [hidden]="currentHub?.slug"></ion-icon>
         <ion-label color="primary">Sans HUB</ion-label>
       </ion-chip>
